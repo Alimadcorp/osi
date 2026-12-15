@@ -15,6 +15,22 @@ const fmtSize = b => {
     while (v >= 1024 && i < u.length - 1) v /= 1024, i++;
     return `${+v.toFixed(2)} ${u[i]}`;
 };
+const cleanHex = s => String(s).replace(/[:\-\s]/g, "").toLowerCase();
+const isHex = (s, len) => /^[0-9a-f]+$/.test(s) && (!len || s.length === len);
+const getMacInfo = async mac => {
+    try {
+        const r = await fetch("https://api.alimad.co/mac/" + mac);
+        const j = await r.json();
+        if (j.success && j.found) { return j; }
+    } catch (e) {
+        return {
+            found: false,
+            success: false
+        }
+    }
+}
+
+getMacInfo("3c:46:45:90:67:2").then(e => console.log(e));
 
 // global constants
 window.base_delay = 0//1500; // base delay per spawning item
@@ -120,15 +136,61 @@ let packet = `
 // parts will be an array of objects that go like:
 // { name: string, length: int, color: string } where length is in bits
 // if name is null, that part is unlabeled
-const parts = [
-    { length: 48, color: "#e63946", name: "destionation mac", desc: "MAC address of the receiving device" },
-    { length: 48, color: "#457b9d", name: "source mac", desc: "MAC address of the sending device" },
-    { length: 16, color: "#2a9d8f", name: "ether type", desc: "Indicates which protocol is encapsulated" },
-    { name: null, length: 368 },
-    { length: 32, color: "#9b5de5", name: "FCS", desc: "the 'Frame CheckSum', it is a " }
-];
+function frame(dstMac, srcMac, etherType = "0800", payload = "") {
+    const dst = cleanHex(dstMac);
+    const src = cleanHex(srcMac);
+    const type = cleanHex(etherType);
+    if (!isHex(dst, 12)) return "invalid destination mac";
+    if (!isHex(src, 12)) return "invalid source mac";
+    if (!isHex(type, 4)) return "invalid ethertype";
+    let payHex = payload.startsWith("0x")
+        ? cleanHex(payload.slice(2))
+        : [...String(payload)].map(c => c.charCodeAt(0).toString(16).padStart(2, "0")).join("");
 
-renderBinary($("b1"), hex2bin(packet), "hehe", parts);
+    if (!isHex(payHex) || payHex.length % 2) return "invalid characters or odd payload length";
+    if (payHex.length > 3000) return "payload exceeds 1500 bytes";
+
+    // padding
+    const rawPayLen = payHex.length / 2;
+    const padBytes = Math.max(0, 46 - rawPayLen);
+    const paddedPay = payHex + "00".repeat(padBytes);
+
+    const headerAndPayload = dst + src + type + paddedPay;
+
+    // crc calculation
+    const crc32 = hex => {
+        let crc = 0xffffffff;
+        for (let i = 0; i < hex.length; i += 2) {
+            crc ^= parseInt(hex.slice(i, i + 2), 16);
+            for (let b = 0; b < 8; b++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+        }
+        const fcs = (~crc >>> 0).toString(16).padStart(8, "0");
+        return fcs.match(/../g).reverse().join("");
+    };
+
+    const fcs = crc32(headerAndPayload);
+    const fullHex = headerAndPayload + fcs;
+    const binary = fullHex.replace(/[\da-f]{2}/gi, b => parseInt(b, 16).toString(2).padStart(8, "0"));
+
+    const parts = [
+        { name: "destination MAC", length: 48, color: "#e63946", desc: `target's hardware address (${dstMac})` },
+        { name: "source MAC", length: 48, color: "#457b9d", desc: `sender's hardware address (${srcMac})` },
+        { name: "ether type", length: 16, color: "#2a9d8f", desc: `encapsulated protocol (0x${type.toUpperCase()})` },
+        ...(rawPayLen > 0 ? [{ name: "payload", length: rawPayLen * 8, color: "#e9c46a", desc: `data payload (${rawPayLen} B)` }] : []),
+        ...(padBytes > 0 ? [{ name: "padding", length: padBytes * 8, color: "#333333" }] : []),
+        { name: "FCS", length: 32, color: "#9b5de5", desc: `CRC-32 frame checksum (0x${fcs.toUpperCase()})` }
+    ];
+
+    return { binary, parts };
+}
+
+const parts = frame("00:1a:2b:3c:4d:5e", "08:00:27:8e:75:11", "0800", "Hi!");
+
+if (typeof parts === "string") {
+    console.error("Frame error:", parts);
+} else {
+    renderBinary($("b1"), parts.binary, "ethernet II frame", parts.parts);
+}
 
 function renderBinary(oel, b, desc, parts = []) {
     el = oel.children[0];
