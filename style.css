@@ -1,4 +1,6 @@
-html, body { margin: 0; padding: 0; }
+html { margin: 0; padding: 0; }
+
+body { margin: 0; padding: 1rem 2rem; }
 
 * {
   font-family: "Instrument Sans", sans-serif;
@@ -6,4 +8,8 @@ html, body { margin: 0; padding: 0; }
   font-weight: normal;
   font-style: normal;
   font-variation-settings: "wdth" 100;
+}
+
+bold, b, strong, h1, h2, h3 {
+    font-weight: 700;
 }
