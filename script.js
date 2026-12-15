@@ -77,7 +77,7 @@ async function main() {
         const el = p[i];
         if (el.className === "default") {
             current = "default";
-        } else if (el.id.length > 0) {
+        } else if (el.id.length > 0 && !el.id.startsWith("b")) {
             current = el.id;
         }
         parsed.push({el, id: current});
@@ -117,9 +117,19 @@ async function reveal(p) {
     p.style.pointerEvents = "auto";
     p.style.opacity = 1;
 
-    if (type !== "SPAN") {
+    if (!["SPAN", "DIV"].includes(type)) {
         await delay(window.base_delay + length * window.word_delay);
         await focus(); // only continue when theres focus
+    } else if (type === "DIV") {
+        await new Promise(r => {
+            const b = p.querySelector("button.submit");
+            async function submit() {
+                b.disabled = true;
+                await delay(500); // random ahh suspense
+                r();
+            }
+            b.addEventListener("click", submit);
+        });
     } else {
         let a = await new Promise(r => {
             const i = p.querySelector("input");
@@ -144,27 +154,20 @@ async function vanish(p) {
 
 }
 
-let packet = `
-00 1a 2b 3c 4d 5e 08 00 27 8e 75 11 08 00 48 69
-21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
-00 00 00 00 00 00 00 00 00 00 00 00 89 2b 67 e5
-`;
-
 function frame(dstMac, srcMac, payload = "") {
     const dst = cleanHex(dstMac), src = cleanHex(srcMac);
-    if (!isHex(dst, 12)) return { field: "dmac", msg: "destination mac must be 12 hex characters (0–9, a–f), e.g., 00:1a:2b:3c:4d:5e." };
-    if (!isHex(src, 12)) return { field: "smac", msg: "source mac must be 12 hex characters (0–9, a–f), e.g., 08:00:27:8e:75:11." };
+    if (!isHex(dst, 12)) return { field: "dmac", msg: "destination mac must be 12 hex characters (0-9, a-f), e.g., 00:1a:2b:3c:4d:5e." };
+    if (!isHex(src, 12)) return { field: "smac", msg: "source mac must be 12 hex characters (0-9, a-f), e.g., 08:00:27:8e:75:11." };
 
-    let payHex = payload.startsWith("0x")
+    let payHex = /^0x/i.test(payload)
         ? cleanHex(payload.slice(2))
-        : [...String(payload)].map(c => c.charCodeAt(0).toString(16).padStart(2, "0")).join("");
+        : [...new TextEncoder().encode(payload)].map(b => b.toString(16).padStart(2, "0")).join("");
 
-    if (payHex && !isHex(payHex)) return { field: "frame-msg", msg: "hex payload (starting with 0x) can only contain 0–9 and a–f." };
+    if (payHex && !isHex(payHex)) return { field: "frame-msg", msg: "hex payload (starting with 0x) can only contain 0-9 and a-f." };
     if (payHex.length % 2) return { field: "frame-msg", msg: "hex of the message must have an even number of characters (2 per byte)." };
     if (payHex.length > 2984) return { field: "frame-msg", msg: `message is ${payHex.length / 2} bytes; maximum 802.3 llc+snap payload is 1492 bytes.` };
 
-    const llcSnap = "aaaa030000000800"; // 3B LLC (AA AA 03) + 5B SNAP (OUI 000000, EtherType 0800 IPv4)
+    const llcSnap = "aaaa030000000800"; // hardcoded
     const llcPayload = llcSnap + payHex;
     const dataLen = llcPayload.length / 2;
     const lenHex = dataLen.toString(16).padStart(4, "0");
@@ -173,7 +176,7 @@ function frame(dstMac, srcMac, payload = "") {
     const padBytes = Math.max(0, 46 - dataLen);
     const headerAndPayload = dst + src + lenHex + llcPayload + "00".repeat(padBytes);
 
-    const crc32 = hex => {
+    const crc32 = hex => { // quick crc calculator
         let crc = 0xffffffff;
         for (let i = 0; i < hex.length; i += 2) {
             crc ^= parseInt(hex.slice(i, i + 2), 16);
@@ -190,10 +193,10 @@ function frame(dstMac, srcMac, payload = "") {
         parts: [
             { name: "destination mac", length: 48, color: "#e63946", desc: `recipient computer's mac address` },
             { name: "source mac", length: 48, color: "#457b9d", desc: `sender computer's mac address` },
-            { name: "length", length: 16, color: "#2a9d8f", desc: `message is ${dataLen} bytes` },
-            { name: "llc header", length: 24, color: "#f4a261", desc: `802.2 logical link control (0xaaaa03), signals that a snap extension header follows` },
-            { name: "snap oui", length: 24, color: "#e76f51", desc: `organizationally unique identifier (0x000000), indicates standard ethernet protocol ids follow` },
-            { name: "snap protocol id", length: 16, color: "#2a9d8f", desc: `ether type, it is 0x0800 which indicates we are using ipv4` },
+            { name: "length", length: 16, color: "#2a9d8f", desc: `message is ${dataLen} bytes (including llc and snap header)` },
+            { name: "llc header", length: 24, color: "#f4a261", desc: `it is 0xaaaa03 which means that a snap extension header follows` },
+            { name: "snap oui", length: 24, color: "#e76f51", desc: `0x000000 indicates standard ethernet protocol ids follow` },
+            { name: "protocol id", length: 16, color: "#2a9d8f", desc: `0x0800 indicates we are using ipv4` },
             ...(rawPayLen > 0 ? [{ name: "payload", length: rawPayLen * 8, color: "#e9c46a", desc: null }] : []),
             ...(padBytes > 0 ? [{ name: "padding", length: padBytes * 8, color: "#333333" }] : []),
             { name: "crc-32 frame checksum", length: 32, color: "#9b5de5", desc: `0x${fcs}` }
@@ -236,7 +239,9 @@ if (typeof parts === "string") {
     console.error("Frame error:", parts);
 } else {
     renderBinary($("b1"), parts.binary, "ethernet II frame", parts.parts);
-}function renderBinary(oel, b, desc, parts = []) {
+}
+
+function renderBinary(oel, b, desc, parts = []) {
     el = oel.children[0];
     const cleanB = b.replace(/\s+/g, "");
     const existing = el.querySelectorAll(".bit");
@@ -270,12 +275,11 @@ if (typeof parts === "string") {
         rem--;
     }
 
-    const description = oel.querySelector(":scope > p") || oel.appendChild(document.createElement("p"));
+    const description = oel.querySelector(":scope > p") || oel.insertBefore(document.createElement("p"), oel.querySelector("button"));
     desc = desc + " | ";
     description.textContent = desc + "hover to view details";
     description.style.color = "#000c";
     description.style.fontWeight = 600;
-    oel.appendChild(description);
     const uD = e => description.innerHTML = desc + e;
     let hT, tI, curP;
 
