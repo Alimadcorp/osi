@@ -3,6 +3,12 @@ const q = (e) => document.querySelectorAll(e);
 const iG = (e) => localStorage.getItem(e);
 const iS = (e, v) => localStorage.setItem(e, v);
 const delay = (e) => new Promise(r => setTimeout(r, e));
+const focus = () => new Promise(r => {
+    if (document.visibilityState === "visible" && document.hasFocus()) { r() } 
+    else {
+        window.addEventListener("focus", () => r(), { once: true });
+    }
+});
 
 // global constants
 window.base_delay = 1500; // base delay per spawning item
@@ -22,6 +28,17 @@ async function main() {
     // and we basically define for each q a function that returns a number when given the answer
     // and given that number Y for the question N, we continue with that line
     // till we hit the end of the section or we hit the next q where lines meet again
+    let parsed = []; let current = "";
+    for (let i = 0; i < p.length; i++) {
+        const el = p[i];
+        if (el.className === "default") {
+            current = "default";
+        } else if (el.id.length > 0) {
+            current = el.id;
+        }
+        parsed.push({el, id: current});
+    }
+    console.log(parsed);
 
     // make main visible
     $("main").style.display = "block";
@@ -30,8 +47,17 @@ async function main() {
     await delay(20);
 
     // one by one reveal the elements
-    for (let i = 0; i < p.length; i++) {
-        await reveal(p[i]);
+    for (let i = 0; i < parsed.length; i++) {
+        const r = await reveal(parsed[i].el);
+        if (r) {
+            // response to a question
+            let qIdx = parseInt(parsed[i].id.replace(/^q/, ""));
+            let aIdx = parseInt(r);
+            for (let y = i + 1; y < parsed.length; y++) {
+                if (parsed[y].id !== `a${qIdx}.${aIdx}`) { parsed[y].el.style.display = "none"; parsed.splice(y, 1); y--; }
+            }
+            console.log(r, parsed);
+        }
     }
 }
 
@@ -43,10 +69,12 @@ async function reveal(p) {
 
     if (type !== "SPAN") {
         await delay(window.base_delay + length * window.word_delay);
+        await focus(); // only continue when theres focus
     } else {
-        let answer = await new Promise(r => {
+        let a = await new Promise(r => {
             const i = p.querySelector("input");
             const b = p.querySelector("button");
+            i.value = "";
             async function submit () {
                 i.disabled = true;
                 b.disabled = true;
@@ -58,6 +86,7 @@ async function reveal(p) {
             });
             p.querySelector("button").addEventListener("click", submit);
         });
+        return a;
     }
 }
 
