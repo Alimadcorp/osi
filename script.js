@@ -4,10 +4,8 @@ const iG = (e) => localStorage.getItem(e);
 const iS = (e, v) => localStorage.setItem(e, v);
 const delay = (e) => new Promise(r => setTimeout(r, e));
 const focus = () => new Promise(r => {
-    if (document.visibilityState === "visible" && document.hasFocus()) { r() } 
-    else {
-        window.addEventListener("focus", () => r(), { once: true });
-    }
+    let f = () => document.visibilityState == "visible" && document.hasFocus() && (onfocus = document.onvisibilitychange = null, r());
+    f() || (onfocus = document.onvisibilitychange = f);
 });
 const dark = h => ((h = parseInt(h.replace('#', ''), 16)) >> 16) * .299 + (h >> 8 & 255) * .587 + (h & 255) * .114 < 128;
 const hex2bin = h => h.replace(/[\da-f]{2}/gi, b => parseInt(b, 16).toString(2).padStart(8, 0));
