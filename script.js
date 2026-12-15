@@ -11,10 +11,13 @@ const focus = () => new Promise(r => {
 });
 
 // global constants
-window.base_delay = 15//00; // base delay per spawning item
-window.word_delay = 5//0; // extra delay added per word
+window.base_delay = 1500; // base delay per spawning item
+window.word_delay = 50; // extra delay added per word
 
 async function main() {
+    // wait for browser to register frame
+    await delay(20);
+    $("loading").style.opacity = 0;
     const last_progress = parseInt(iG("l", "0"));
 
     // get all elements inside main and make them invis
@@ -38,13 +41,13 @@ async function main() {
         }
         parsed.push({el, id: current});
     }
-    console.log(parsed);
 
     // make main visible
     $("main").style.display = "block";
 
-    // wait till browser registers the element's opacities
-    await delay(20);
+    // wait till loading fades out
+    await new Promise(r => $("loading").addEventListener("transitionend", r, { once: true }));
+    $("loading").style.display = "none";
 
     // one by one reveal the elements
     for (let i = 0; i < parsed.length; i++) {
@@ -56,7 +59,7 @@ async function main() {
             // remove chain of unrelated answers
             for (let y = i + 1; y < parsed.length; y++) {
                 if (parsed[y].id !== `a${qIdx}.${aIdx}`) { 
-                    if (parsed[y].id == "default") { break } 
+                    if (parsed[y].id == "default" || parsed[y].id.startsWith("q")) { break } 
                     parsed[y].el.style.display = "none"; 
                     parsed.splice(y, 1); 
                     y--; 
