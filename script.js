@@ -9,10 +9,12 @@ const focus = () => new Promise(r => {
         window.addEventListener("focus", () => r(), { once: true });
     }
 });
+const dark = h => ((h = parseInt(h.replace('#', ''), 16)) >> 16) * .299 + (h >> 8 & 255) * .587 + (h & 255) * .114 < 128;
+const hex2bin = h => h.replace(/[\da-f]{2}/gi, b => parseInt(b, 16).toString(2).padStart(8, 0));
 
 // global constants
-window.base_delay = 1500; // base delay per spawning item
-window.word_delay = 50; // extra delay added per word
+window.base_delay = 0//1500; // base delay per spawning item
+window.word_delay = 0//50; // extra delay added per word
 
 async function main() {
     // wait for browser to register frame
@@ -96,6 +98,39 @@ async function reveal(p) {
             p.querySelector("button").addEventListener("click", submit);
         });
         return a;
+    }
+}
+
+async function vanish(p) {
+
+}
+
+let packet = `
+00 1a 2b 3c 4d 5e 08 00 27 8e 75 11 08 00 48 69
+21 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00 00 00 00 00 00 00 00 00 00 00 00 00 00 00 00
+00 00 00 00 00 00 00 00 00 00 00 00 89 2b 67 e5
+`;
+
+renderBinary($("b1"), hex2bin(packet));
+
+const parts = [
+
+];
+
+function renderBinary(el, b, parts) {
+    el.innerHTML = "";
+    const bytes = b.replace(/\s+/g, "").match(/.{1,8}/g) || [];
+
+    for (const byte of bytes) {
+        const group = document.createElement("div");
+        group.style.cssText = "display: grid; grid-template-columns: repeat(8, 20px);";
+        for (const bit of byte) {
+            let c = parts ? parts.color : (bit == '0' ? '#222222' : '#dddddd');
+            let t = !dark(c) ? '#000000' : '#dddddd';
+            group.innerHTML += `<div class="bit" style="background: ${c}; color: ${t}">${bit}</div>`;
+        }
+        el.appendChild(group);
     }
 }
 

@@ -84,4 +84,25 @@ span {
     justify-content: start;
 }
 
+.binary {
+    margin: 5px;
+    display: flex; 
+    flex-wrap: wrap;
+    width: fit-content;
+    gap: 0px;
+}
+
+.bit {
+    width: 20px;
+    height: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: monospace;
+    font-size: 14px;
+    color: white;
+    margin: 0px;
+    padding: 0px;
+}
+
 #main > * { transition: opacity 0.5s ease; }
