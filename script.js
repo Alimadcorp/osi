@@ -29,8 +29,27 @@ const getMacInfo = async mac => {
         }
     }
 }
-
-getMacInfo("3c:46:45:90:67:2").then(e => console.log(e));
+const formatMac = d => d?.error ? `error: ${d.error.toLowerCase()}` : !d?.found ? "no registered manufacturer found for this mac address." : `registered to ${d.company} under oui prefix ${d.macPrefix}, updated ${d.updated}.`;
+const checkMac = (id, mac) => {
+    const p = $(id).querySelector("p");
+    clearTimeout(p._d);
+    p.style.color = "#555";
+    typewrite(p, "looking up mac vendor...");
+    p._d = setTimeout(async () => {
+        const info = formatMac(await getMacInfo(cleanHex(mac)));
+        if (cleanHex($(id).querySelector("input").value) === cleanHex(mac)) typewrite(p, info);
+    }, 250);
+};
+const typewrite = (el, txt) => {
+    cancelAnimationFrame(el._t);
+    let dur = txt.length * 14, start = performance.now();
+    const tick = now => {
+        let t = Math.min((now - start) / dur, 1);
+        el.textContent = txt.slice(0, Math.round((1 - Math.pow(1 - t, 3)) * txt.length));
+        if (t < 1) el._t = requestAnimationFrame(tick);
+    };
+    el._t = requestAnimationFrame(tick);
+};
 
 // global constants
 window.base_delay = 0//1500; // base delay per spawning item
@@ -132,95 +151,132 @@ let packet = `
 00 00 00 00 00 00 00 00 00 00 00 00 89 2b 67 e5
 `;
 
+function frame(dstMac, srcMac, payload = "") {
+    const dst = cleanHex(dstMac), src = cleanHex(srcMac);
+    if (!isHex(dst, 12)) return { field: "dmac", msg: "destination mac must be 12 hex characters (0–9, a–f), e.g., 00:1a:2b:3c:4d:5e." };
+    if (!isHex(src, 12)) return { field: "smac", msg: "source mac must be 12 hex characters (0–9, a–f), e.g., 08:00:27:8e:75:11." };
 
-// parts will be an array of objects that go like:
-// { name: string, length: int, color: string } where length is in bits
-// if name is null, that part is unlabeled
-function frame(dstMac, srcMac, etherType = "0800", payload = "") {
-    const dst = cleanHex(dstMac);
-    const src = cleanHex(srcMac);
-    const type = cleanHex(etherType);
-    if (!isHex(dst, 12)) return "invalid destination mac";
-    if (!isHex(src, 12)) return "invalid source mac";
-    if (!isHex(type, 4)) return "invalid ethertype";
     let payHex = payload.startsWith("0x")
         ? cleanHex(payload.slice(2))
         : [...String(payload)].map(c => c.charCodeAt(0).toString(16).padStart(2, "0")).join("");
 
-    if (!isHex(payHex) || payHex.length % 2) return "invalid characters or odd payload length";
-    if (payHex.length > 3000) return "payload exceeds 1500 bytes";
+    if (payHex && !isHex(payHex)) return { field: "frame-msg", msg: "hex payload (starting with 0x) can only contain 0–9 and a–f." };
+    if (payHex.length % 2) return { field: "frame-msg", msg: "hex of the message must have an even number of characters (2 per byte)." };
+    if (payHex.length > 2984) return { field: "frame-msg", msg: `message is ${payHex.length / 2} bytes; maximum 802.3 llc+snap payload is 1492 bytes.` };
 
-    // padding
+    const llcSnap = "aaaa030000000800"; // 3B LLC (AA AA 03) + 5B SNAP (OUI 000000, EtherType 0800 IPv4)
+    const llcPayload = llcSnap + payHex;
+    const dataLen = llcPayload.length / 2;
+    const lenHex = dataLen.toString(16).padStart(4, "0");
+
     const rawPayLen = payHex.length / 2;
-    const padBytes = Math.max(0, 46 - rawPayLen);
-    const paddedPay = payHex + "00".repeat(padBytes);
+    const padBytes = Math.max(0, 46 - dataLen);
+    const headerAndPayload = dst + src + lenHex + llcPayload + "00".repeat(padBytes);
 
-    const headerAndPayload = dst + src + type + paddedPay;
-
-    // crc calculation
     const crc32 = hex => {
         let crc = 0xffffffff;
         for (let i = 0; i < hex.length; i += 2) {
             crc ^= parseInt(hex.slice(i, i + 2), 16);
             for (let b = 0; b < 8; b++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
         }
-        const fcs = (~crc >>> 0).toString(16).padStart(8, "0");
-        return fcs.match(/../g).reverse().join("");
+        return (~crc >>> 0).toString(16).padStart(8, "0").match(/../g).reverse().join("");
     };
 
     const fcs = crc32(headerAndPayload);
-    const fullHex = headerAndPayload + fcs;
-    const binary = fullHex.replace(/[\da-f]{2}/gi, b => parseInt(b, 16).toString(2).padStart(8, "0"));
+    const binary = (headerAndPayload + fcs).replace(/[\da-f]{2}/gi, b => parseInt(b, 16).toString(2).padStart(8, 0));
 
-    const parts = [
-        { name: "destination MAC", length: 48, color: "#e63946", desc: `target's hardware address (${dstMac})` },
-        { name: "source MAC", length: 48, color: "#457b9d", desc: `sender's hardware address (${srcMac})` },
-        { name: "ether type", length: 16, color: "#2a9d8f", desc: `encapsulated protocol (0x${type.toUpperCase()})` },
-        ...(rawPayLen > 0 ? [{ name: "payload", length: rawPayLen * 8, color: "#e9c46a", desc: `data payload (${rawPayLen} B)` }] : []),
-        ...(padBytes > 0 ? [{ name: "padding", length: padBytes * 8, color: "#333333" }] : []),
-        { name: "FCS", length: 32, color: "#9b5de5", desc: `CRC-32 frame checksum (0x${fcs.toUpperCase()})` }
-    ];
-
-    return { binary, parts };
+    return {
+        binary,
+        parts: [
+            { name: "destination mac", length: 48, color: "#e63946", desc: `recipient computer's mac address` },
+            { name: "source mac", length: 48, color: "#457b9d", desc: `sender computer's mac address` },
+            { name: "length", length: 16, color: "#2a9d8f", desc: `message is ${dataLen} bytes` },
+            { name: "llc header", length: 24, color: "#f4a261", desc: `802.2 logical link control (0xaaaa03), signals that a snap extension header follows` },
+            { name: "snap oui", length: 24, color: "#e76f51", desc: `organizationally unique identifier (0x000000), indicates standard ethernet protocol ids follow` },
+            { name: "snap protocol id", length: 16, color: "#2a9d8f", desc: `ether type, it is 0x0800 which indicates we are using ipv4` },
+            ...(rawPayLen > 0 ? [{ name: "payload", length: rawPayLen * 8, color: "#e9c46a", desc: null }] : []),
+            ...(padBytes > 0 ? [{ name: "padding", length: padBytes * 8, color: "#333333" }] : []),
+            { name: "crc-32 frame checksum", length: 32, color: "#9b5de5", desc: `0x${fcs}` }
+        ]
+    };
 }
 
-const parts = frame("00:1a:2b:3c:4d:5e", "08:00:27:8e:75:11", "0800", "Hi!");
+const [sIn, dIn, mIn] = ["smac", "dmac", "frame-msg"].map(id => $(id).querySelector("input"));
+[sIn.value, dIn.value, mIn.value] = ["08:00:27:8e:75:11", "00:1a:2b:3c:4d:5e", "hi!"];
+let lastSrc, lastDst;
 
+const updateFrame = () => {
+    const res = frame(dIn.value, sIn.value, mIn.value);
+    q(".play p").forEach(p => {
+        if (p.parentElement.id === res.field || (!res.field && p.parentElement.id === "frame-msg")) {
+            cancelAnimationFrame(p._t); clearTimeout(p._d); p.textContent = "";
+        }
+    });
+    if (res.msg) {
+        const p = $(res.field).querySelector("p");
+        cancelAnimationFrame(p._t); clearTimeout(p._d);
+        p.style.color = "#d62828";
+        p.textContent = res.msg;
+        if (res.field === "smac") lastSrc = null;
+        if (res.field === "dmac") lastDst = null;
+        return;
+    }
+    renderBinary($("b1"), res.binary, "ieee 802.3 frame", res.parts);
+    if (cleanHex(sIn.value) !== lastSrc) checkMac("smac", lastSrc = cleanHex(sIn.value));
+    if (cleanHex(dIn.value) !== lastDst) checkMac("dmac", lastDst = cleanHex(dIn.value));
+};
+[sIn, dIn, mIn].forEach(el => el.addEventListener("input", updateFrame));
+updateFrame();
+
+// parts will be an array of objects that go like:
+// { name: string, length: int, color: string } where length is in bits
+// if name is null, that part is unlabeled
+const parts = frame("00:1a:2b:3c:4d:5e", "08:00:27:8e:75:11", "0800", "Hi!");
 if (typeof parts === "string") {
     console.error("Frame error:", parts);
 } else {
     renderBinary($("b1"), parts.binary, "ethernet II frame", parts.parts);
-}
-
-function renderBinary(oel, b, desc, parts = []) {
+}function renderBinary(oel, b, desc, parts = []) {
     el = oel.children[0];
-    el.innerHTML = "";
-    const bytes = b.replace(/\s+/g, "").match(/.{1,8}/g) || [];
-    let partIdx = 0, rem = parts[0]?.length || 0;
-    for (const byte of bytes) {
-        const group = document.createElement("div");
-        group.style.cssText = "display: grid; grid-template-columns: repeat(8, 14px);";
-        
-        for (const bit of byte) {
-            while (partIdx < parts.length && rem <= 0) rem = parts[++partIdx]?.length || 0;
-            const part = parts[partIdx];
-            
-            let c = part?.color || (bit == '0' ? '#222222' : '#dddddd');
-            let t = !dark(c) ? '#000000' : '#dddddd';
-            let attr = part?.name ? `data-p="${partIdx}"` : "";
-            
-            group.innerHTML += `<div class="bit" ${attr} style="background: ${c}; color: ${t}">${bit}</div>`;
-            rem--;
+    const cleanB = b.replace(/\s+/g, "");
+    const existing = el.querySelectorAll(".bit");
+    const reuse = existing.length === cleanB.length;
+    if (!reuse) el.innerHTML = "";
+
+    let partIdx = 0, rem = parts[0]?.length || 0, group;
+    for (let i = 0; i < cleanB.length; i++) {
+        if (!reuse && i % 8 === 0) {
+            group = document.createElement("div");
+            group.style.cssText = "display:grid;grid-template-columns:repeat(8,14px)";
+            el.appendChild(group);
         }
-        el.appendChild(group);
+        while (partIdx < parts.length && rem <= 0) rem = parts[++partIdx]?.length || 0;
+        const part = parts[partIdx], bit = cleanB[i];
+        const c = part?.color || (bit === "0" ? "#222222" : "#dddddd");
+        const t = !dark(c) ? "#000000" : "#dddddd";
+
+        const cell = reuse ? existing[i] : document.createElement("div");
+        const changed = reuse && cell.textContent !== bit;
+        cell.className = "bit";
+        if (part?.name) cell.dataset.p = partIdx; else delete cell.dataset.p;
+        cell.style.background = c;
+        cell.style.color = t;
+        cell.textContent = bit;
+        if (changed) {
+            void cell.offsetWidth;
+            cell.classList.add("flash");
+        }
+        if (!reuse) group.appendChild(cell);
+        rem--;
     }
-    const description = document.createElement("p");
+
+    const description = oel.querySelector(":scope > p") || oel.appendChild(document.createElement("p"));
     desc = desc + " | ";
     description.textContent = desc + "hover to view details";
-    description.style.opacity = 0.8;
+    description.style.color = "#000c";
     description.style.fontWeight = 600;
     oel.appendChild(description);
-    const uD = e => description.textContent = desc + e;
+    const uD = e => description.innerHTML = desc + e;
     let hT, tI, curP;
 
     el.onmouseover = el.onmouseout = e => {

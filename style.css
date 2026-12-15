@@ -1,114 +1,146 @@
-html { margin: 0; padding: 0; }
+html {
+  margin: 0;
+  padding: 0;
+}
 
-body { margin: 0; padding: 2rem 2rem; }
+body {
+  margin: 0;
+  padding: 2rem 2rem;
+}
 
 * {
-  font-family: "Instrument Sans", sans-serif;
+  font-family: 'Instrument Sans', sans-serif;
   font-optical-sizing: auto;
   font-weight: normal;
   font-style: normal;
-  font-variation-settings: "wdth" 100;
+  font-variation-settings: 'wdth' 100;
 }
 
-
 ::selection {
-    background: black;
-    color: white;
+  background: black;
+  color: white;
 }
 
 a {
-    color: black;
-    font-weight: 600;
+  color: black;
+  font-weight: 600;
 }
 
 a:hover {
-    text-decoration-style: dotted;
-    text-decoration-thickness: 2px;
+  text-decoration-style: dotted;
+  text-decoration-thickness: 2px;
 }
 
-bold, b, strong, h1, h2, h3 {
-    font-weight: 700;
+bold,
+b,
+strong,
+h1,
+h2,
+h3 {
+  font-weight: 700;
 }
 
 p {
-    margin: 5px;
+  margin: 5px;
 }
 
 input {
-    margin: 5px;
-    transition: border 0.3s ease;
-    border: #0005 2px solid;
+  margin: 5px;
+  transition: border 0.3s ease;
+  border: #0005 2px solid;
 }
 
-input:hover, input:active, input:focus {
-    border: black 2px solid;
-    outline: none;
+input:hover,
+input:active,
+input:focus {
+  border: black 2px solid;
+  outline: none;
 }
 
 input:disabled {
-    color: #0009;
-    border: transparent;
-    pointer-events: none;
-    background-color: #0005;
+  color: #0009;
+  border: transparent;
+  pointer-events: none;
+  background-color: #0005;
 }
 
 .submit {
-    height: 22px;
-    margin: 5px;
-    border: #0005 2px solid;
-    padding: 0px 3px;
-    background: transparent;
-    color: black;
-    transition: border 0.3s ease, background 0.3s ease, color 0.3s ease;
-
+  height: 22px;
+  margin: 5px;
+  border: #0005 2px solid;
+  padding: 0px 3px;
+  background: transparent;
+  color: black;
+  transition: border 0.3s ease, background 0.3s ease, color 0.3s ease;
 }
 
-.submit:hover, .submit:active, .submit:focus {
-    border: black 2px solid;
-    background: black;
-    color: white;
-    cursor: pointer;
-    outline: none;
+.submit:hover,
+.submit:active,
+.submit:focus {
+  border: black 2px solid;
+  background: black;
+  color: white;
+  cursor: pointer;
+  outline: none;
 }
 
 .submit:disabled {
-    color: #0009;
-    border: transparent;
-    pointer-events: none;
-    background-color: #0005;
+  color: #0009;
+  border: transparent;
+  pointer-events: none;
+  background-color: #0005;
 }
 
 span {
-    display: flex;
-    align-items: left;
-    justify-content: start;
+  display: flex;
+  align-items: left;
+  justify-content: start;
 }
 
 .binary {
-    margin: 5px;
-    display: flex; 
-    flex-wrap: wrap;
-    width: fit-content;
-    gap: 0px;
+  margin: 5px;
+  display: flex;
+  flex-wrap: wrap;
+  width: fit-content;
+  gap: 0px;
 }
 
 .binary-c {
-    margin-bottom: 16px;
+  margin-bottom: 16px;
 }
 
 .bit {
-    width: 14px;
-    height: 18px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-family: monospace;
-    font-size: 14px;
-    color: white;
-    margin: 0px;
-    padding: 0px;
-    transition: filter 0.3s ease;
-    cursor: help;
+  width: 14px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: monospace;
+  font-size: 14px;
+  color: white;
+  margin: 0px;
+  padding: 0px;
+  transition: filter 0.3s ease;
+  cursor: help;
 }
 
-#main > * { transition: opacity 0.5s ease; }
+#main > * {
+  transition: opacity 0.5s ease;
+}
+
+.play span {
+  align-items: center;
+}
+.play p {
+  color: #d62828;
+  font-size: 13px;
+}
+
+@keyframes bitFlash {
+  0% { opacity: 0.25; }
+  100% { opacity: 1; }
+}
+.bit.flash {
+  animation: bitFlash 0.35s ease-out;
+}
+
