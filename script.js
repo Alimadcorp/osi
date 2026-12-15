@@ -32,10 +32,22 @@ async function reveal(p) {
     if (type != "span") {
         await delay(length * 500);
     } else {
-        await new Promise(r => {
-            p.
+        let answer = await new Promise(r => {
+            const i = p.querySelector("input");
+            const b = p.querySelector("button");
+            function submit () {
+                i.disabled = true;
+                b.disabled = true;
+                r(i.value);
+            }
+            p.querySelector("input").addEventListener("keydown", e => {
+                if (e.key == 'Enter') { submit() }
+            });
+            p.querySelector("button").addEventListener("click", submit);
         });
     }
 }
+
+
 
 document.addEventListener("DOMContentLoaded", main);
