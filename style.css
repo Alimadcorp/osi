@@ -45,7 +45,37 @@ input:hover, input:active, input:focus {
 }
 
 i {
-    margin: 5px;
+    
 }
 
-.submi
+.submit {
+    height: 22px;
+    margin: 5px;
+    border: #0005 2px solid;
+    padding: 0px 3px;
+    background: transparent;
+    color: black;
+    transition: border 0.3s ease, background 0.3s ease, color 0.3s ease;
+
+}
+
+.submit:hover, .submit:active, .submit:focus {
+    border: black 2px solid;
+    background: black;
+    color: white;
+    cursor: pointer;
+    outline: none;
+}
+
+.submit:disabled {
+    color: #0009;
+    border: transparent;
+    pointer-events: none;
+    background-color: #0005;
+}
+
+span {
+    display: flex;
+    align-items: left;
+    justify-content: start;
+}
