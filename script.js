@@ -11,8 +11,8 @@ const focus = () => new Promise(r => {
 });
 
 // global constants
-window.base_delay = 1500; // base delay per spawning item
-window.word_delay = 50; // extra delay added per word
+window.base_delay = 15//00; // base delay per spawning item
+window.word_delay = 5//0; // extra delay added per word
 
 async function main() {
     const last_progress = parseInt(iG("l", "0"));
@@ -53,8 +53,14 @@ async function main() {
             // response to a question
             let qIdx = parseInt(parsed[i].id.replace(/^q/, ""));
             let aIdx = parseInt(r);
+            // remove chain of unrelated answers
             for (let y = i + 1; y < parsed.length; y++) {
-                if (parsed[y].id !== `a${qIdx}.${aIdx}`) { parsed[y].el.style.display = "none"; parsed.splice(y, 1); y--; }
+                if (parsed[y].id !== `a${qIdx}.${aIdx}`) { 
+                    if (parsed[y].id == "default") { break } 
+                    parsed[y].el.style.display = "none"; 
+                    parsed.splice(y, 1); 
+                    y--; 
+                }
             }
             console.log(r, parsed);
         }
