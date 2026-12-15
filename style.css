@@ -45,6 +45,13 @@ input:hover, input:active, input:focus {
     outline: none;
 }
 
+input:disabled {
+    color: #0009;
+    border: transparent;
+    pointer-events: none;
+    background-color: #0005;
+}
+
 .submit {
     height: 22px;
     margin: 5px;

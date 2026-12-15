@@ -29,8 +29,8 @@ async function reveal(p) {
     let type = p.tagName;
     p.style.opacity = 1;
 
-    if (type != "span") {
-        await delay(length * 500);
+    if (type !== "SPAN") {
+        await delay(length * 50);
     } else {
         let answer = await new Promise(r => {
             const i = p.querySelector("input");
@@ -47,7 +47,5 @@ async function reveal(p) {
         });
     }
 }
-
-
 
 document.addEventListener("DOMContentLoaded", main);
