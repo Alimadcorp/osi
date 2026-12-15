@@ -9,6 +9,12 @@ const focus = () => new Promise(r => {
 });
 const dark = h => ((h = parseInt(h.replace('#', ''), 16)) >> 16) * .299 + (h >> 8 & 255) * .587 + (h & 255) * .114 < 128;
 const hex2bin = h => h.replace(/[\da-f]{2}/gi, b => parseInt(b, 16).toString(2).padStart(8, 0));
+const fmtSize = b => {
+    if (b % 8) return `${b} bits`;
+    let v = b / 8, i = 0, u = ["bytes", "KB", "MB", "GB", "TB"];
+    while (v >= 1024 && i < u.length - 1) v /= 1024, i++;
+    return `${+v.toFixed(2)} ${u[i]}`;
+};
 
 // global constants
 window.base_delay = 0//1500; // base delay per spawning item
@@ -110,26 +116,98 @@ let packet = `
 00 00 00 00 00 00 00 00 00 00 00 00 89 2b 67 e5
 `;
 
-renderBinary($("b1"), hex2bin(packet));
 
+// parts will be an array of objects that go like:
+// { name: string, length: int, color: string } where length is in bits
+// if name is null, that part is unlabeled
 const parts = [
-
+    { length: 48, color: "#e63946", name: "destionation mac", desc: "MAC address of the receiving device" },
+    { length: 48, color: "#457b9d", name: "source mac", desc: "MAC address of the sending device" },
+    { length: 16, color: "#2a9d8f", name: "ether type", desc: "Indicates which protocol is encapsulated" },
+    { name: null, length: 368 },
+    { length: 32, color: "#9b5de5", name: "FCS", desc: "the 'Frame CheckSum', it is a " }
 ];
 
-function renderBinary(el, b, parts) {
+renderBinary($("b1"), hex2bin(packet), "hehe", parts);
+
+function renderBinary(oel, b, desc, parts = []) {
+    el = oel.children[0];
     el.innerHTML = "";
     const bytes = b.replace(/\s+/g, "").match(/.{1,8}/g) || [];
-
+    let partIdx = 0, rem = parts[0]?.length || 0;
     for (const byte of bytes) {
         const group = document.createElement("div");
-        group.style.cssText = "display: grid; grid-template-columns: repeat(8, 20px);";
+        group.style.cssText = "display: grid; grid-template-columns: repeat(8, 14px);";
+        
         for (const bit of byte) {
-            let c = parts ? parts.color : (bit == '0' ? '#222222' : '#dddddd');
+            while (partIdx < parts.length && rem <= 0) rem = parts[++partIdx]?.length || 0;
+            const part = parts[partIdx];
+            
+            let c = part?.color || (bit == '0' ? '#222222' : '#dddddd');
             let t = !dark(c) ? '#000000' : '#dddddd';
-            group.innerHTML += `<div class="bit" style="background: ${c}; color: ${t}">${bit}</div>`;
+            let attr = part?.name ? `data-p="${partIdx}"` : "";
+            
+            group.innerHTML += `<div class="bit" ${attr} style="background: ${c}; color: ${t}">${bit}</div>`;
+            rem--;
         }
         el.appendChild(group);
     }
+    const description = document.createElement("p");
+    desc = desc + " | ";
+    description.textContent = desc + "hover to view details";
+    description.style.opacity = 0.8;
+    description.style.fontWeight = 600;
+    oel.appendChild(description);
+    const uD = e => description.textContent = desc + e;
+    let hT, tI, curP;
+
+    el.onmouseover = el.onmouseout = e => {
+        const p = e.target.dataset.p;
+        if (!p) return;
+        const x = parts[p];
+        const cells = [...el.querySelectorAll(`[data-p="${p}"]`)];
+        const on = e.type === "mouseover";
+        if (!on) {
+            if (e.relatedTarget?.dataset?.p === p) return; // ignore moving between bits in same part
+            clearTimeout(hT); clearInterval(tI); curP = null;
+            cells.forEach(n => { n.style.boxShadow = ""; n.style.filter = ""; });
+            uD("hover to view details");
+            return;
+        }
+        if (curP !== p) {
+            curP = p;
+            clearTimeout(hT); cancelAnimationFrame(tI);
+            const base = `${x.name} (${fmtSize(x.length)})`;
+            uD(base);
+            if (x.desc) {
+                hT = setTimeout(() => {
+                    let extra = ` | ${x.desc}`, dur = extra.length * 14, start = performance.now();
+                    const tick = now => {
+                        let t = Math.min((now - start) / dur, 1);
+                        let ease = 1 - Math.pow(1 - t, 3); // reverse cubic (ease-out)
+                        uD(base + extra.slice(0, Math.round(ease * extra.length)));
+                        if (t < 1) tI = requestAnimationFrame(tick);
+                    };
+                    tI = requestAnimationFrame(tick);
+                }, 700);
+            }
+        }
+        const rects = cells.map(n => n.getBoundingClientRect());
+        const key = (x, y) => `${Math.round(x)},${Math.round(y)}`;
+        const occupied = new Set(rects.map(r => key(r.left, r.top)));
+        cells.forEach((n, i) => {
+            const r = rects[i], w = r.width, h = r.height;
+            const shadows = [];
+            // draw shadows on every side to create a outline
+            if (!occupied.has(key(r.left, r.top - h))) shadows.push("inset 0 2px 0px #000");
+            if (!occupied.has(key(r.left, r.top + h))) shadows.push("inset 0 -2px 0px #000");
+            if (!occupied.has(key(r.left - w, r.top))) shadows.push("inset 2px 0 0 #000");
+            if (!occupied.has(key(r.left + w, r.top))) shadows.push("inset -2px 0 0 #000");
+
+            n.style.boxShadow = shadows.join(",");
+            n.style.filter = "brightness(1.4)";
+        });
+    };
 }
 
 document.addEventListener("DOMContentLoaded", main);
