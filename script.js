@@ -159,47 +159,44 @@ function frame(dstMac, srcMac, payload = "") {
     if (!isHex(dst, 12)) return { field: "dmac", msg: "destination mac must be 12 hex characters (0-9, a-f), e.g., 00:1a:2b:3c:4d:5e." };
     if (!isHex(src, 12)) return { field: "smac", msg: "source mac must be 12 hex characters (0-9, a-f), e.g., 08:00:27:8e:75:11." };
 
-    let payHex = /^0x/i.test(payload)
+    const isHexPayload = /^0x/i.test(payload);
+    const payHex = isHexPayload
         ? cleanHex(payload.slice(2))
         : [...new TextEncoder().encode(payload)].map(b => b.toString(16).padStart(2, "0")).join("");
 
-    if (payHex && !isHex(payHex)) return { field: "frame-msg", msg: "hex payload (starting with 0x) can only contain 0-9 and a-f." };
-    if (payHex.length % 2) return { field: "frame-msg", msg: "hex of the message must have an even number of characters (2 per byte)." };
-    if (payHex.length > 2984) return { field: "frame-msg", msg: `message is ${payHex.length / 2} bytes; maximum 802.3 llc+snap payload is 1492 bytes.` };
 
-    const llcSnap = "aaaa030000000800"; // hardcoded
-    const llcPayload = llcSnap + payHex;
-    const dataLen = llcPayload.length / 2;
-    const lenHex = dataLen.toString(16).padStart(4, "0");
+    if (payHex && !isHex(payHex)) return { field: "frame-msg", msg: "youre not supposed to see this error [frame() < script.js]" };
+    if (payHex.length % 2 !== 0) return { field: "frame-msg", msg: "if you see this message youve really messed something up." };
+    if (payHex.length > 3000) return { field: "frame-msg", msg: `message is ${payHex.length / 2} bytes; maximum length is 1500 bytes.` };
 
-    const rawPayLen = payHex.length / 2;
+    const etherType = "0800";
+    const dataLen = payHex.length / 2;
     const padBytes = Math.max(0, 46 - dataLen);
-    const headerAndPayload = dst + src + lenHex + llcPayload + "00".repeat(padBytes);
+    const headerAndPayload = dst + src + etherType + payHex + "00".repeat(padBytes);
 
-    const crc32 = hex => { // quick crc calculator
+    const crc32 = hex => {
         let crc = 0xffffffff;
         for (let i = 0; i < hex.length; i += 2) {
             crc ^= parseInt(hex.slice(i, i + 2), 16);
-            for (let b = 0; b < 8; b++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+            for (let b = 0; b < 8; b++) {
+                crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+            }
         }
         return (~crc >>> 0).toString(16).padStart(8, "0").match(/../g).reverse().join("");
     };
 
     const fcs = crc32(headerAndPayload);
-    const binary = (headerAndPayload + fcs).replace(/[\da-f]{2}/gi, b => parseInt(b, 16).toString(2).padStart(8, 0));
+    const binary = (headerAndPayload + fcs).replace(/[\da-f]{2}/gi, b => parseInt(b, 16).toString(2).padStart(8, "0"));
 
     return {
         binary,
         parts: [
-            { name: "destination mac", length: 48, color: "#e63946", desc: `recipient computer's mac address` },
-            { name: "source mac", length: 48, color: "#457b9d", desc: `sender computer's mac address` },
-            { name: "length", length: 16, color: "#2a9d8f", desc: `message is ${dataLen} bytes (including llc and snap header)` },
-            { name: "llc header", length: 24, color: "#f4a261", desc: `it is 0xaaaa03 which means that a snap extension header follows` },
-            { name: "snap oui", length: 24, color: "#e76f51", desc: `0x000000 indicates standard ethernet protocol ids follow` },
-            { name: "protocol id", length: 16, color: "#2a9d8f", desc: `0x0800 indicates we are using ipv4` },
-            ...(rawPayLen > 0 ? [{ name: "payload", length: rawPayLen * 8, color: "#e9c46a", desc: null }] : []),
-            ...(padBytes > 0 ? [{ name: "padding", length: padBytes * 8, color: "#333333" }] : []),
-            { name: "crc-32 frame checksum", length: 32, color: "#9b5de5", desc: `0x${fcs}` }
+            { name: "destination mac", length: 48, color: "#e63946", desc: "recipient computer's mac address" },
+            { name: "source mac", length: 48, color: "#457b9d", desc: "sender computer's mac address" },
+            { name: "ether type", length: 16, color: "#2a9d8f", desc: "value 0x0800 signifies that this is an ipv4 frame" },
+            ...(dataLen > 0 ? [{ name: "payload", length: dataLen * 8, color: "#e9c46a", desc: `${dataLen} bytes of data` }] : []),
+            ...(padBytes > 0 ? [{ name: "padding", length: padBytes * 8, color: "#333333", desc: `${padBytes} zero-bytes to meet 64-byte minimum frame size` }] : []),
+            { name: "crc-32 frame checksum", length: 32, color: "#9b5de5", desc: `0x${fcs} (wire order)` }
         ]
     };
 }
@@ -224,7 +221,7 @@ const updateFrame = () => {
         if (res.field === "dmac") lastDst = null;
         return;
     }
-    renderBinary($("b1"), res.binary, "ieee 802.3 frame", res.parts);
+    renderBinary($("b1"), res.binary, "ethernet II frame", res.parts);
     if (cleanHex(sIn.value) !== lastSrc) checkMac("smac", lastSrc = cleanHex(sIn.value));
     if (cleanHex(dIn.value) !== lastDst) checkMac("dmac", lastDst = cleanHex(dIn.value));
 };
