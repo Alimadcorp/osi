@@ -106,10 +106,12 @@ span {
 }
 
 .binary-c {
+  position: relative;
+  width: fit-content;
   margin-bottom: 16px;
 }
 
-.bit {
+.bit, .byte {
   width: 14px;
   height: 18px;
   display: flex;
@@ -124,6 +126,10 @@ span {
   cursor: help;
 }
 
+.byte {
+  width: 22px !important;
+}
+
 #main > * {
   transition: opacity 0.5s ease;
 }
@@ -136,11 +142,34 @@ span {
   font-size: 13px;
 }
 
-@keyframes bitFlash {
+@keyframes flash {
   0% { opacity: 0.25; }
   100% { opacity: 1; }
 }
-.bit.flash {
-  animation: bitFlash 0.35s ease-out;
+
+.bit.flash, .byte.flash {
+  animation: flash 0.35s ease-out;
 }
 
+.mode-sw {
+  position: absolute;
+  top: -22px;
+  right: 7px;
+  height: 20px;
+  padding: 0 5px;
+  border: #0005 2px solid;
+  background: white;
+  color: #000c;
+  font-size: 11px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  transition: border 0.3s ease, background 0.3s ease, color 0.3s ease;
+}
+
+.mode-sw:hover {
+  border-color: black;
+  background: black;
+  color: white;
+}

@@ -231,35 +231,36 @@ updateFrame();
 // parts will be an array of objects that go like:
 // { name: string, length: int, color: string } where length is in bits
 // if name is null, that part is unlabeled
-const parts = frame("00:1a:2b:3c:4d:5e", "08:00:27:8e:75:11", "0800", "Hi!");
-if (typeof parts === "string") {
-    console.error("Frame error:", parts);
-} else {
-    renderBinary($("b1"), parts.binary, "ethernet II frame", parts.parts);
-}
+function renderBinary(oel, b, desc, parts = [], hex = null) {
+    const key = `hex_${oel.id}`;
+    if (hex === null) hex = iG(key) === "1";
+    else iS(key, hex ? "1" : "0");
 
-function renderBinary(oel, b, desc, parts = []) {
     el = oel.children[0];
     const cleanB = b.replace(/\s+/g, "");
-    const existing = el.querySelectorAll(".bit");
-    const reuse = existing.length === cleanB.length;
-    if (!reuse) el.innerHTML = "";
+    const step = hex ? 8 : 1;
+    const data = hex
+        ? (cleanB.match(/.{1,8}/g) || []).map(byte => parseInt(byte.padEnd(8, "0"), 2).toString(16).padStart(2, "0"))
+        : cleanB;
+    const existing = el.querySelectorAll(".bit, .byte");
+    const reuse = existing.length === data.length && el.dataset.hex === String(hex);
+    if (!reuse) { el.innerHTML = ""; el.dataset.hex = String(hex); }
 
     let partIdx = 0, rem = parts[0]?.length || 0, group;
-    for (let i = 0; i < cleanB.length; i++) {
+    for (let i = 0; i < data.length; i++) {
         if (!reuse && i % 8 === 0) {
             group = document.createElement("div");
-            group.style.cssText = "display:grid;grid-template-columns:repeat(8,14px)";
+            group.style.cssText = `display:grid;grid-template-columns:repeat(8,${hex ? 22 : 14}px)`;
             el.appendChild(group);
         }
         while (partIdx < parts.length && rem <= 0) rem = parts[++partIdx]?.length || 0;
-        const part = parts[partIdx], bit = cleanB[i];
-        const c = part?.color || (bit === "0" ? "#222222" : "#dddddd");
+        const part = parts[partIdx], bit = data[i];
+        const c = part?.color || (bit === "0" || bit === "00" ? "#222222" : "#dddddd");
         const t = !dark(c) ? "#000000" : "#dddddd";
 
         const cell = reuse ? existing[i] : document.createElement("div");
         const changed = reuse && cell.textContent !== bit;
-        cell.className = "bit";
+        cell.className = hex ? "byte" : "bit";
         if (part?.name) cell.dataset.p = partIdx; else delete cell.dataset.p;
         cell.style.background = c;
         cell.style.color = t;
@@ -269,11 +270,23 @@ function renderBinary(oel, b, desc, parts = []) {
             cell.classList.add("flash");
         }
         if (!reuse) group.appendChild(cell);
-        rem--;
+        rem -= step;
     }
 
+    let sw = oel.querySelector(".mode-sw");
+    if (!sw) {
+        sw = document.createElement("button");
+        sw.className = "mode-sw";
+        oel.appendChild(sw);
+    }
+    sw.title = hex ? "switch to binary" : "switch to hex";
+    sw.innerHTML = hex
+        ? `<i class="fa-solid fa-0"></i><i class="fa-solid fa-1"></i>`
+        : `<i class="fa-solid fa-hashtag"></i>`;
+    sw.onclick = () => renderBinary(oel, b, desc, parts, !hex);
+
     const description = oel.querySelector(":scope > p") || oel.insertBefore(document.createElement("p"), oel.querySelector("button"));
-    desc = desc + " | ";
+    desc = desc.endsWith(" | ") ? desc : (desc + " | ");
     description.textContent = desc + "hover to view details";
     description.style.color = "#000c";
     description.style.fontWeight = 600;
@@ -287,7 +300,7 @@ function renderBinary(oel, b, desc, parts = []) {
         const cells = [...el.querySelectorAll(`[data-p="${p}"]`)];
         const on = e.type === "mouseover";
         if (!on) {
-            if (e.relatedTarget?.dataset?.p === p) return; // ignore moving between bits in same part
+            if (e.relatedTarget?.dataset?.p === p) return;
             clearTimeout(hT); clearInterval(tI); curP = null;
             cells.forEach(n => { n.style.boxShadow = ""; n.style.filter = ""; });
             uD("hover to view details");
@@ -303,7 +316,7 @@ function renderBinary(oel, b, desc, parts = []) {
                     let extra = ` | ${x.desc}`, dur = extra.length * 14, start = performance.now();
                     const tick = now => {
                         let t = Math.min((now - start) / dur, 1);
-                        let ease = 1 - Math.pow(1 - t, 3); // reverse cubic (ease-out)
+                        let ease = 1 - Math.pow(1 - t, 3);
                         uD(base + extra.slice(0, Math.round(ease * extra.length)));
                         if (t < 1) tI = requestAnimationFrame(tick);
                     };
@@ -317,7 +330,6 @@ function renderBinary(oel, b, desc, parts = []) {
         cells.forEach((n, i) => {
             const r = rects[i], w = r.width, h = r.height;
             const shadows = [];
-            // draw shadows on every side to create a outline
             if (!occupied.has(key(r.left, r.top - h))) shadows.push("inset 0 2px 0px #000");
             if (!occupied.has(key(r.left, r.top + h))) shadows.push("inset 0 -2px 0px #000");
             if (!occupied.has(key(r.left - w, r.top))) shadows.push("inset 2px 0 0 #000");
