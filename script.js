@@ -96,7 +96,7 @@ async function main() {
         if (r) {
             // response to a question
             let qIdx = parseInt(parsed[i].id.replace(/^q/, ""));
-            let aIdx = parseInt(r);
+            let aIdx = 0;
             // remove chain of unrelated answers
             for (let y = i + 1; y < parsed.length; y++) {
                 if (parsed[y].id !== `a${qIdx}.${aIdx}`) { 
