@@ -194,8 +194,8 @@ function frame(dstMac, srcMac, payload = "") {
             { name: "destination mac", length: 48, color: "#e63946", desc: "recipient computer's mac address" },
             { name: "source mac", length: 48, color: "#457b9d", desc: "sender computer's mac address" },
             { name: "ether type", length: 16, color: "#2a9d8f", desc: "value 0x0800 signifies that this is an ipv4 frame" },
-            ...(dataLen > 0 ? [{ name: "payload", length: dataLen * 8, color: "#e9c46a", desc: `${dataLen} bytes of data` }] : []),
-            ...(padBytes > 0 ? [{ name: "padding", length: padBytes * 8, color: "#333333", desc: `${padBytes} zero-bytes to meet 64-byte minimum frame size` }] : []),
+            ...(dataLen > 0 ? [{ name: "payload", length: dataLen * 8, color: "#e9c46a", desc: `the original message` }] : []),
+            ...(padBytes > 0 ? [{ name: "padding", length: padBytes * 8, color: "#333333", desc: `zero-bytes to meet 64-byte minimum frame size` }] : []),
             { name: "crc-32 frame checksum", length: 32, color: "#9b5de5", desc: `0x${fcs} (wire order)` }
         ]
     };
