@@ -1,11 +1,13 @@
 const questions = [
   (answer) => {
-    answer = answer.toLowerCase()
-    if (answer.includes('internet') && !answer.includes('not')) return 0
-    else if (answer.includes('internet') && answer.includes('not')) return 2
-    else if (answer.includes('network')) return 3
-    else {
-      return 1
+    if (typeof answer !== 'string') return 1;
+    const text = answer.toLowerCase();
+    if (/\binternet\b/.test(text)) {
+      return /\b(not|n't)\b/.test(text) ? 2 : 0;
     }
+    if (/\bnetwork\b/.test(text)) {
+      return 3;
+    }
+    return 1;
   }
-]
+];

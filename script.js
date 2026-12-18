@@ -17,6 +17,7 @@ const fmtSize = b => {
 };
 const cleanHex = s => String(s).replace(/[:\-\s]/g, "").toLowerCase();
 const isHex = (s, len) => /^[0-9a-f]+$/.test(s) && (!len || s.length === len);
+const isLocalhost = () => ["localhost", "127.0.0.1", "[::1]", ""].includes(window.location.hostname);
 const getMacInfo = async mac => {
     try {
         const r = await fetch("https://api.alimad.co/mac/" + mac);
@@ -52,10 +53,11 @@ const typewrite = (el, txt) => {
 };
 
 // global constants
-window.base_delay = 0//1500; // base delay per spawning item
-window.word_delay = 0//50; // extra delay added per word
+window.base_delay = 1200; // base delay per spawning item
+window.word_delay = 260; // extra delay added per word
 
 async function main() {
+    // if (isLocalhost) { window.base_delay = window.word_delay = 1; }
     // wait for browser to register frame
     await delay(20);
     $("loading").style.opacity = 0;

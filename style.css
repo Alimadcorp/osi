@@ -44,6 +44,13 @@ p {
   margin: 5px;
 }
 
+.emoji {
+  display: inline-block;
+  height: 1.5em;
+  width: auto;
+  vertical-align: -0.25em;
+}
+
 input {
   margin: 5px;
   transition: border 0.3s ease;
