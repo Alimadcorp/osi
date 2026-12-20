@@ -180,3 +180,49 @@ span {
   background: black;
   color: white;
 }
+
+section > * {
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+}
+
+section > *.vanish {
+  opacity: 0 !important;
+  transform: translateY(-10px) scale(0.98);
+  filter: blur(4px);
+}
+
+code {
+  font-family: monospace;
+  background: #0001;
+  padding: 1px 4px;
+  font-size: 0.92em;
+}
+
+.code-line {
+  margin: 8px 5px;
+}
+
+.code-line code {
+  display: inline-block;
+  padding: 4px 8px;
+  border-left: 2px solid black;
+  background: #0000000a;
+}
+
+.next-sec {
+  margin-top: 12px;
+}
+
+.widget { margin: 14px 5px 18px; max-width: 760px; }
+.topo svg { width: 100%; height: auto; display: block; border: #0002 2px solid; }
+.topo line { stroke: #0003; stroke-width: 2; transition: stroke 0.3s ease; }
+.topo line.on { stroke: black; stroke-width: 3; }
+.topo rect { fill: white; stroke: black; stroke-width: 1.5; }
+.topo text { text-anchor: middle; }
+.topo .t1 { font-size: 11px; font-weight: 600; }
+.topo .t2 { font-size: 9.5px; font-family: monospace; fill: #000a; }
+.topo .pk { fill: #e63946; stroke: black; stroke-width: 1.5; }
+.cap { min-height: 1.3em; font-weight: 600; margin: 8px 5px 4px; }
+.chips { display: flex; flex-wrap: wrap; margin-bottom: 14px; }
+.chip { margin: 3px 5px 3px 0; padding: 2px 8px; border: #0005 2px solid; background: transparent; color: black; font-size: 12px; cursor: pointer; transition: border 0.3s ease, background 0.3s ease, color 0.3s ease; }
+.chip:hover, .chip.on { border-color: black; background: black; color: white; }

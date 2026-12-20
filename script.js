@@ -57,33 +57,18 @@ window.base_delay = 1200; // base delay per spawning item
 window.word_delay = 260; // extra delay added per word
 
 async function main() {
-    // if (isLocalhost) { window.base_delay = window.word_delay = 1; }
-    // wait for browser to register frame
+    if (isLocalhost()) { window.base_delay = window.word_delay = 10; }
     await delay(20);
     $("loading").style.opacity = 0;
-    const last_progress = parseInt(iG("l", "0"));
 
-    // get all elements inside main and make them invis
-    const p = [...$("main").children];
-    for (let x of p) { x.style.opacity = 0; x.style.pointerEvents = "none"; }
-
-    // now we parse the objects into different lines
-    // so when the user answers, we continue with that specific line
-    // a line spec starts after a qN
-    // a line spans from aN.Y to the next aN.Y 
-    // and we basically define for each q a function that returns a number when given the answer
-    // and given that number Y for the question N, we continue with that line
-    // till we hit the end of the section or we hit the next q where lines meet again
-    let parsed = []; let current = "";
-    for (let i = 0; i < p.length; i++) {
-        const el = p[i];
-        if (el.className === "default") {
-            current = "default";
-        } else if (el.id.length > 0 && !el.id.startsWith("b")) {
-            current = el.id;
-        }
-        parsed.push({el, id: current});
-    }
+    const sections = [...q("#main > section")];
+    sections.forEach(sec => {
+        sec.style.display = "none";
+        [...sec.children].forEach(el => {
+            el.style.opacity = 0;
+            el.style.pointerEvents = "none";
+        });
+    });
 
     // make main visible
     $("main").style.display = "block";
@@ -92,148 +77,135 @@ async function main() {
     await new Promise(r => $("loading").addEventListener("transitionend", r, { once: true }));
     $("loading").style.display = "none";
 
-    // one by one reveal the elements
+    // run each section in order
+    for (let s = 0; s < sections.length; s++) {
+        await runSection(sections[s]);
+        if (s < sections.length - 1) {
+            await vanish(sections[s]);
+            window.scrollTo({ top: 0, behavior: "smooth" });
+            await delay(250);
+        }
+    }
+
+    // hook up replay button on last section
+    const restart = $("restart");
+    if (restart) {
+        restart.onclick = () => {
+            iS("l", "0");
+            window.location.reload();
+        };
+    }
+}
+
+async function runSection(section) {
+    section.style.display = "block";
+    await delay(20); // let browser register display:block before animating opacity
+
+    const p = [...section.children];
+    let parsed = [];
+    let current = "";
+
+    for (let i = 0; i < p.length; i++) {
+        const el = p[i];
+        if (el.classList.contains("default")) {
+            current = "default";
+        } else if (el.id && el.id.length > 0 && !el.id.startsWith("b") && el.id !== "restart") {
+            current = el.id;
+        }
+        parsed.push({ el, id: current });
+    }
+
     for (let i = 0; i < parsed.length; i++) {
-        const r = await reveal(parsed[i].el);
-        if (r) {
-            // response to a question
-            let qIdx = parseInt(parsed[i].id.replace(/^q/, ""));
-            let aIdx = questions[qIdx](r); // call to questions.js
-            console.log(aIdx);
-            // remove chain of unrelated answers
-            for (let y = i + 1; y < parsed.length; y++) {
-                if (parsed[y].id !== `a${qIdx}.${aIdx}`) { 
-                    if (parsed[y].id == "default" || parsed[y].id.startsWith("q")) { break } 
-                    parsed[y].el.style.display = "none"; 
-                    parsed.splice(y, 1); 
-                    y--; 
+        const item = parsed[i];
+        // if it's the replay button, just reveal it and stop
+        if (item.el.id === "restart") {
+            item.el.style.pointerEvents = "auto";
+            item.el.style.opacity = 1;
+            continue;
+        }
+
+        const r = await reveal(item.el);
+        if (r !== undefined) {
+            let qIdx = parseInt(item.id.replace(/^q/, ""));
+            if (!isNaN(qIdx) && questions[qIdx]) {
+                let aIdx = questions[qIdx](r);
+                for (let y = i + 1; y < parsed.length; y++) {
+                    if (parsed[y].id !== `a${qIdx}.${aIdx}`) {
+                        if (parsed[y].id === "default" || parsed[y].id.startsWith("q")) { break; }
+                        parsed[y].el.style.display = "none";
+                        parsed.splice(y, 1);
+                        y--;
+                    }
                 }
             }
-            console.log(r, parsed);
         }
     }
 }
 
 async function reveal(p) {
-    let length = p.textContent.split(" ").length - 1; // amount of words
+    let length = p.textContent.split(" ").length - 1;
     let type = p.tagName;
     p.style.pointerEvents = "auto";
     p.style.opacity = 1;
 
+    if (type === "BUTTON" && p.classList.contains("next-sec")) {
+        await new Promise(r => {
+            async function submit() {
+                p.disabled = true;
+                await delay(300);
+                r();
+            }
+            p.addEventListener("click", submit, { once: true });
+        });
+        return;
+    }
+
     if (!["SPAN", "DIV"].includes(type)) {
         await delay(window.base_delay + length * window.word_delay);
-        await focus(); // only continue when theres focus
+        await focus();
     } else if (type === "DIV") {
+        if (p.dataset.step) buildStep(p);
         await new Promise(r => {
             const b = p.querySelector("button.submit");
             async function submit() {
                 b.disabled = true;
-                await delay(500); // random ahh suspense
+                await delay(400);
                 r();
             }
-            b.addEventListener("click", submit);
+            b.addEventListener("click", submit, { once: true });
         });
     } else {
         let a = await new Promise(r => {
             const i = p.querySelector("input");
             const b = p.querySelector("button");
             i.value = "";
-            async function submit () {
+            async function submit() {
                 i.disabled = true;
                 b.disabled = true;
-                await delay(500); // random ahh suspense
+                await delay(400);
                 r(i.value);
             }
-            p.querySelector("input").addEventListener("keydown", e => {
-                if (e.key == 'Enter') { submit() }
+            i.addEventListener("keydown", e => {
+                if (e.key === "Enter") submit();
             });
-            p.querySelector("button").addEventListener("click", submit);
+            b.addEventListener("click", submit);
         });
         return a;
     }
 }
 
-async function vanish(p) {
-
-}
-
-function frame(dstMac, srcMac, payload = "") {
-    const dst = cleanHex(dstMac), src = cleanHex(srcMac);
-    if (!isHex(dst, 12)) return { field: "dmac", msg: "destination mac must be 12 hex characters (0-9, a-f), e.g., 00:1a:2b:3c:4d:5e." };
-    if (!isHex(src, 12)) return { field: "smac", msg: "source mac must be 12 hex characters (0-9, a-f), e.g., 08:00:27:8e:75:11." };
-
-    const isHexPayload = /^0x/i.test(payload);
-    const payHex = isHexPayload
-        ? cleanHex(payload.slice(2))
-        : [...new TextEncoder().encode(payload)].map(b => b.toString(16).padStart(2, "0")).join("");
-
-
-    if (payHex && !isHex(payHex)) return { field: "frame-msg", msg: "youre not supposed to see this error [frame() < script.js]" };
-    if (payHex.length % 2 !== 0) return { field: "frame-msg", msg: "if you see this message youve really messed something up." };
-    if (payHex.length > 3000) return { field: "frame-msg", msg: `message is ${payHex.length / 2} bytes; maximum length is 1500 bytes.` };
-
-    const etherType = "0800";
-    const dataLen = payHex.length / 2;
-    const padBytes = Math.max(0, 46 - dataLen);
-    const headerAndPayload = dst + src + etherType + payHex + "00".repeat(padBytes);
-
-    const crc32 = hex => {
-        let crc = 0xffffffff;
-        for (let i = 0; i < hex.length; i += 2) {
-            crc ^= parseInt(hex.slice(i, i + 2), 16);
-            for (let b = 0; b < 8; b++) {
-                crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
-            }
-        }
-        return (~crc >>> 0).toString(16).padStart(8, "0").match(/../g).reverse().join("");
-    };
-
-    const fcs = crc32(headerAndPayload);
-    const binary = (headerAndPayload + fcs).replace(/[\da-f]{2}/gi, b => parseInt(b, 16).toString(2).padStart(8, "0"));
-
-    return {
-        binary,
-        parts: [
-            { name: "destination mac", length: 48, color: "#e63946", desc: "recipient computer's mac address" },
-            { name: "source mac", length: 48, color: "#457b9d", desc: "sender computer's mac address" },
-            { name: "ether type", length: 16, color: "#2a9d8f", desc: "value 0x0800 signifies that this is an ipv4 frame" },
-            ...(dataLen > 0 ? [{ name: "payload", length: dataLen * 8, color: "#e9c46a", desc: `the original message` }] : []),
-            ...(padBytes > 0 ? [{ name: "padding", length: padBytes * 8, color: "#333333", desc: `zero-bytes to meet 64-byte minimum frame size` }] : []),
-            { name: "crc-32 frame checksum", length: 32, color: "#9b5de5", desc: `0x${fcs} (wire order)` }
-        ]
-    };
-}
-
-const [sIn, dIn, mIn] = ["smac", "dmac", "frame-msg"].map(id => $(id).querySelector("input"));
-[sIn.value, dIn.value, mIn.value] = ["08:00:27:8e:75:11", "00:1a:2b:3c:4d:5e", "hi!"];
-let lastSrc, lastDst;
-
-const updateFrame = () => {
-    const res = frame(dIn.value, sIn.value, mIn.value);
-    q(".play p").forEach(p => {
-        if (p.parentElement.id === res.field || (!res.field && p.parentElement.id === "frame-msg")) {
-            cancelAnimationFrame(p._t); clearTimeout(p._d); p.textContent = "";
-        }
-    });
-    if (res.msg) {
-        const p = $(res.field).querySelector("p");
-        cancelAnimationFrame(p._t); clearTimeout(p._d);
-        p.style.color = "#d62828";
-        p.textContent = res.msg;
-        if (res.field === "smac") lastSrc = null;
-        if (res.field === "dmac") lastDst = null;
-        return;
+async function vanish(section) {
+    const items = [...section.children].filter(el => el.style.display !== "none");
+    for (let i = 0; i < items.length; i++) {
+        items[i].classList.add("vanish");
+        items[i].style.pointerEvents = "none";
+        await delay(50);
     }
-    renderBinary($("b1"), res.binary, "ethernet II frame", res.parts);
-    if (cleanHex(sIn.value) !== lastSrc) checkMac("smac", lastSrc = cleanHex(sIn.value));
-    if (cleanHex(dIn.value) !== lastDst) checkMac("dmac", lastDst = cleanHex(dIn.value));
-};
-[sIn, dIn, mIn].forEach(el => el.addEventListener("input", updateFrame));
-updateFrame();
+    // wait for the last item's transition to finish
+    await delay(500);
+    section.style.display = "none";
+}
 
-// parts will be an array of objects that go like:
-// { name: string, length: int, color: string } where length is in bits
-// if name is null, that part is unlabeled
 function renderBinary(oel, b, desc, parts = [], hex = null) {
     const key = `hex_${oel.id}`;
     if (hex === null) hex = iG(key) === "1";
