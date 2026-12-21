@@ -53,11 +53,11 @@ const typewrite = (el, txt) => {
 };
 
 // global constants
-window.base_delay = 1200; // base delay per spawning item
-window.word_delay = 260; // extra delay added per word
+window.base_delay = 1100; // base delay per spawning item
+window.word_delay = 240; // extra delay added per word
 
 async function main() {
-    if (isLocalhost()) { window.base_delay = window.word_delay = 10; }
+    // if (isLocalhost()) { window.base_delay = window.word_delay = 0; }
     await delay(20);
     $("loading").style.opacity = 0;
 
@@ -78,7 +78,7 @@ async function main() {
     $("loading").style.display = "none";
 
     // run each section in order
-    for (let s = 0; s < sections.length; s++) {
+    for (let s = 2; s < sections.length; s++) {
         await runSection(sections[s]);
         if (s < sections.length - 1) {
             await vanish(sections[s]);
@@ -104,6 +104,7 @@ async function runSection(section) {
     const p = [...section.children];
     let parsed = [];
     let current = "";
+    let skipped = false;
 
     for (let i = 0; i < p.length; i++) {
         const el = p[i];
@@ -115,9 +116,29 @@ async function runSection(section) {
         parsed.push({ el, id: current });
     }
 
+    const skipBtn = section.querySelector(".skip-to-widget");
+    if (skipBtn) {
+        skipBtn.onclick = () => {
+            if (skipped) return;
+            skipped = true;
+            skipBtn.disabled = true;
+            section.querySelectorAll("*").forEach(n => {
+                n.style.opacity = 1;
+                n.style.pointerEvents = "auto";
+            });
+            const widget = section.querySelector("[data-step]");
+            if (widget) {
+                if (!widget.classList.contains("widget")) buildStep(widget);
+                widget.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+        };
+    }
+
     for (let i = 0; i < parsed.length; i++) {
         const item = parsed[i];
-        // if it's the replay button, just reveal it and stop
+        // if skipped, fast-forward until we hit the widget so we don't double-build or re-wait
+        if (skipped && !item.el.dataset.step) continue;
+
         if (item.el.id === "restart") {
             item.el.style.pointerEvents = "auto";
             item.el.style.opacity = 1;
@@ -163,8 +184,8 @@ async function reveal(p) {
     if (!["SPAN", "DIV"].includes(type)) {
         await delay(window.base_delay + length * window.word_delay);
         await focus();
-    } else if (type === "DIV") {
-        if (p.dataset.step) buildStep(p);
+    } else if (type === "DIV" && p.dataset.step) {
+        if (!p.classList.contains("widget")) buildStep(p);
         await new Promise(r => {
             const b = p.querySelector("button.submit");
             async function submit() {
@@ -174,7 +195,10 @@ async function reveal(p) {
             }
             b.addEventListener("click", submit, { once: true });
         });
-    } else {
+    } else if (type === "DIV") {
+        await delay(0);
+        await focus();
+     } else {
         let a = await new Promise(r => {
             const i = p.querySelector("input");
             const b = p.querySelector("button");
@@ -217,8 +241,12 @@ function renderBinary(oel, b, desc, parts = [], hex = null) {
     const data = hex
         ? (cleanB.match(/.{1,8}/g) || []).map(byte => parseInt(byte.padEnd(8, "0"), 2).toString(16).padStart(2, "0"))
         : cleanB;
-    const existing = el.querySelectorAll(".bit, .byte");
-    const reuse = existing.length === data.length && el.dataset.hex === String(hex);
+
+    const existing = [...el.querySelectorAll(".bit, .byte")];
+    const prevHex = el.dataset.hex === String(hex);
+    const prevVals = prevHex ? existing.map(n => n.textContent) : null;
+    const reuse = prevHex && existing.length === data.length;
+
     if (!reuse) { el.innerHTML = ""; el.dataset.hex = String(hex); }
 
     let partIdx = 0, rem = parts[0]?.length || 0, group;
@@ -234,17 +262,20 @@ function renderBinary(oel, b, desc, parts = [], hex = null) {
         const t = !dark(c) ? "#000000" : "#dddddd";
 
         const cell = reuse ? existing[i] : document.createElement("div");
-        const changed = reuse && cell.textContent !== bit;
+        const changed = prevVals !== null && (i >= prevVals.length || prevVals[i] !== bit);
+
         cell.className = hex ? "byte" : "bit";
         if (part?.name) cell.dataset.p = partIdx; else delete cell.dataset.p;
         cell.style.background = c;
         cell.style.color = t;
         cell.textContent = bit;
+
+        if (!reuse) group.appendChild(cell);
         if (changed) {
+            cell.classList.remove("flash");
             void cell.offsetWidth;
             cell.classList.add("flash");
         }
-        if (!reuse) group.appendChild(cell);
         rem -= step;
     }
 
@@ -315,5 +346,21 @@ function renderBinary(oel, b, desc, parts = [], hex = null) {
         });
     };
 }
+
+const resolveHostIp = async domain => {
+    const d = String(domain || "").trim().toLowerCase().replace(/^https?:\/\//, "").split("/")[0];
+    if (!d) return { ok: false, error: "enter a domain name to resolve." };
+    try {
+        const r = await fetch(`https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(d)}&type=A`, {
+            headers: { accept: "application/dns-json" }
+        });
+        const j = await r.json();
+        const ans = (j.Answer || []).find(a => a.type === 1 && a.data);
+        if (ans) return { ok: true, ip: ans.data, ttl: ans.TTL };
+        return { ok: false, error: `failed to resolve ${d} (no A record found, status ${j.Status ?? "err"}).` };
+    } catch {
+        return { ok: false, error: `failed to resolve ${d} (network or dns error).` };
+    }
+};
 
 document.addEventListener("DOMContentLoaded", main);

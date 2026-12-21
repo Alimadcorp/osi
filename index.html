@@ -12,50 +12,187 @@
     <link rel="icon" href="favicon.png">
     <script src="script.js" defer></script>
     <script src="questions.js" defer></script>
-    <title>The OSI Model | Explorable</title>
+    <script src="net.js" defer></script>
+    <title>the osi model | explorable</title>
 </head>
 
 <body>
     <p id="loading" style="opacity: 0.5; transition: opacity 0.5s ease; font-family: sans-serif;">loading...</p>
     <main style="display: none;" id="main">
-        <h1 class="default">0. hello hello,</h1>
-        <p>hey there!</p>
-        <p>do you read this?</p>
-        <p>i think i know you do</p>
-        <p>. . .</p>
-        <p>how did it reach you?</p>
-        <p>think about it for a second</p>
-        <span id="q0"><input type="text" placeholder="have an answer?"><button class="submit" title="i cant find any icon to put here &#x1F62D;"><b>submit</b></button></span>
-        <!-- answer contains internet -->
-        <p id="a0.0">the internet, right?</p>
-        <!-- answer mentions neither internet nor networks -->
-        <p id="a0.1">well actually <img class="emoji" src="https://emoji.slack-edge.com/T09V59WQY1E/urmmm-actually/7dbe740770e805e9.jpg">,</p>
-        <p>it is the internet</p>
-        <!-- answer contains internet -->
-        <p id="a0.2">no, certainly it is the internet</p>
-        <p>and,</p>
-        <!-- answer mentions networks -->
-        <p id="a0.3">spot on!</p>
-        <p>though just to be clear, not only a network, but,</p>
-        <p>a network of networks had to work together to get this message to you</p>
-        <p>and that network of networks is called.. the internet</p>
-        <p class="default">now, the internet is one of the many engineered things that play a major role in our life, yet we take them for granted</p>
-        <p>these things that are now commonly available use a common set of rules and procedures to work</p>
-        <p>it is quite self-explanatory that if two parties want to communicate formally, they must use a common method</p>
-        <p>especially when encryption comes into play.</p>
-        <p>so, what are these rules and procedures, or shall I say, protocols?</p>
-        <p>introducing...</p>
-        <h1>1. The OSI Model</h1>
-        <p></p>
-        <div id="b1" class="binary-c">
-            <div class="binary"></div>
-            <div class="play">
-                <span id="smac"><input type="text" placeholder="source mac"><p></p></span>
-                <span id="dmac"><input type="text" placeholder="destination mac"><p></p></span>
-                <span id="frame-msg"><input type="text" placeholder="message"><p></p></span>
+        
+        <section id="s0">
+            <h1 class="default">0. hello hello,</h1>
+            <p>hey there!</p>
+            <p>you can read this right now, right?</p>
+            <p>...</p>
+            <p>ever wonder how these words actually reached your screen?</p>
+            <p>take a guess.</p>
+            <span id="q0"><input type="text" placeholder="have an answer?"><button class="submit" title="i cant find any icon to put here &#x1F62D;"><b>submit</b></button></span>
+            <p id="a0.0">yep, <a href="https://en.wikipedia.org/wiki/Internet" target="_blank" rel="noopener">the internet</a>!</p>
+            <p id="a0.1">well actually <img class="emoji" src="https://emoji.slack-edge.com/T09V59WQY1E/urmmm-actually/7dbe740770e805e9.jpg">,</p>
+            <p>it's <a href="https://en.wikipedia.org/wiki/Internet" target="_blank" rel="noopener">the internet</a>.</p>
+            <p id="a0.2">nope, it's definitely <a href="https://en.wikipedia.org/wiki/Internet" target="_blank" rel="noopener">the internet</a>.</p>
+            <p id="a0.3">spot on! you even skipped ahead a bit.</p>
+            <p class="default">to be exact, a bunch of different networks had to team up to pass this page to you; a <a href="https://en.wikipedia.org/wiki/Internetworking" target="_blank" rel="noopener">"network of networks"</a> is all the internet really is.</p>
+            <p>and a <a href="https://en.wikipedia.org/wiki/Computer_network" target="_blank" rel="noopener">network</a> is just two or more devices connected to share information.</p>
+            <p>for all those devices to understand each other, they have to follow the same rules (called <a href="https://en.wikipedia.org/wiki/Communication_protocol" target="_blank" rel="noopener">protocols</a>).</p>
+            <p>the <a href="https://en.wikipedia.org/wiki/OSI_model" target="_blank" rel="noopener">osi model</a> is just a map that groups those rules into 7 layers.</p>
+            <p>instead of going through each layer one by one, let's see how it actually works in practice; we'll skip a few tiny details and pack in many others.</p>
+            <p>we will trace how you opened this exact page, <code><a href="https://en.wikipedia.org/wiki/URL" target="_blank" rel="noopener">https://osi.alimad.co</a></code>, step by step.</p>
+            <p>to start: you either typed that <a href="https://en.wikipedia.org/wiki/Hyperlink" target="_blank" rel="noopener">link</a> into your <a href="https://en.wikipedia.org/wiki/Web_browser" target="_blank" rel="noopener">browser</a>, or clicked it somewhere.</p>
+            <button class="submit next-sec"><b>yep i did</b></button>
+        </section>
+
+        <section id="s1">
+            <h1 class="default">1. opening the link</h1>
+            <p>you opened <code>https://osi.alimad.co</code>, so the browser splits it up:</p>
+            <p><a href="https://en.wikipedia.org/wiki/HTTPS" target="_blank" rel="noopener">https</a> is the <a href="https://en.wikipedia.org/wiki/Uniform_Resource_Identifier#Syntax" target="_blank" rel="noopener">scheme</a>: it stands for secure hypertext transfer protocol.</p>
+            <p>that tells the browser to use <a href="https://en.wikipedia.org/wiki/Transport_Layer_Security" target="_blank" rel="noopener">TLS encryption</a>, and to connect on port 443.</p>
+            <p>what's a port, you ask?</p>
+            <p>i like to think of them like physical ports on a computer: whenever two devices want to talk, they need a specific door to connect through.</p>
+            <p>the twist? every computer has 65,536 logical network ports (one port is expressed using a 16-bit integer).</p>
+            <p>so which shall we connect to?</p>
+            <p>the people who built the internet agreed on a few standard ports for common jobs:</p>
+            <p>port 22 is for <a href="https://en.wikipedia.org/wiki/Secure_Shell" target="_blank" rel="noopener">SSH</a>, port 80 is for <a href="https://en.wikipedia.org/wiki/HTTP" target="_blank" rel="noopener">HTTP</a>, and port 443 (our case!) is for <a href="https://en.wikipedia.org/wiki/HTTPS" target="_blank" rel="noopener">HTTPS</a>. (<a href="https://en.wikipedia.org/wiki/List_of_TCP_and_UDP_port_numbers" target="_blank" rel="noopener">read this for more</a>)</p>
+            <p>next, the browser sees that <b>osi.alimad.co</b> is the <a href="https://en.wikipedia.org/wiki/Domain_name" target="_blank" rel="noopener">hostname</a> — names are easy for us to remember, but a computer still needs an <a href="https://en.wikipedia.org/wiki/IP_address" target="_blank" rel="noopener">IP address</a> to reach out to.</p>
+            <p>also <b>/</b> is the <a href="https://en.wikipedia.org/wiki/URL#Syntax" target="_blank" rel="noopener">path</a>.</p>
+            <p>now, the computer don't actually have the <a href="https://en.wikipedia.org/wiki/IP_address" target="_blank" rel="noopener">address</a> of the <a href="https://en.wikipedia.org/wiki/Web_server" target="_blank" rel="noopener">server</a> it want to talk to.</p>
+            <p>so it decides to send a message to a <a href="https://en.wikipedia.org/wiki/Domain_Name_System" target="_blank" rel="noopener">DNS server</a> — a server whose address it already knows, because 'that guy' (DNS) knows the real address of 'this guy' (<code>osi.alimad.co</code>).</p>
+            <button class="submit next-sec"><b>send the message</b></button>
+        </section>
+
+        <section id="s2">
+            <h1 class="default">2. dns</h1>
+
+            <div class="tldr-bar">
+                <p><b>tl;dr:</b> your device asks a dns server (<code data-var="resolverIp">1.1.1.1</code>) for the ip of <code data-var="host">osi.alimad.co</code>. each layer wraps that question in its own envelope so it can reach the other end.</p>
+                <button class="submit skip-to-widget" type="button"><b>aaaaa skip it all &darr;</b></button>
             </div>
-            <button class="submit"><b>continue</b></button>
-        </div>
+
+            <h3>the problem</h3>
+            <p>you know the name of the website (<code data-var="host">osi.alimad.co</code>), but you cannot send a message by just a name, you need an address.</p>
+            <p>so your device asks a dns resolver, a server whose address it already knows (<code data-var="resolverIp">1.1.1.1</code>): "hey, do you know the ip address of <code data-var="host">osi.alimad.co</code>?"</p>
+            <p>now, why can't it just shout that question across the internet in one go? because we're never directly connected to the target computer, we don't even know the path to get there.</p>
+
+            <h3>how it actually travels (the mail analogy)</h3>
+            <p>think of that dns question as a letter you wrote.</p>
+            <p>you're sending it to someone who you think knows where your friend lives, since you only remember their name.</p>
+            <p>you put the letter inside an envelope, write their address on it, walk outside, and drop it in the mailbox.</p>
+            <p>the next day, the mailing company grabs all the mail from that box and brings it to the local hq.</p>
+            <p>from there, it gets sent to another city (or delivered locally if they live nearby).</p>
+            <p>that person opens the letter and writes back: "oh, i know this guy, he lives at..."</p>
+            <p>and if they didn't know, they'd ask a friend of theirs who might, repeating the chain until someone finds the address and mails it back to you. :D <img class="emoji" src="https://emoji.slack-edge.com/T09V59WQY1E/yayayayayay/203666b7424ee7a7.gif"></p>
+
+            <h3>wrapping it in layers</h3>
+            <p>the internet works the exact same way, just with digital envelopes stacked on top of each other. we call this <b>encapsulation</b>.</p>
+            <p>the dns question itself sits at <b>layer 7</b> (application). as it moves down toward the wire, each layer adds its own small tag (called a <b>header</b>) right in front of it:</p>
+            <p><b>layer 4 (transport):</b> tracks how the message is delivered. dns uses udp here, which means there's no tracking, though it does add ports and a message length. after adding headers, the message is called a 'segment'</p>
+            <p><b>layer 3 (network):</b> adds the source and destination ip addresses, just like real home addresses. a layer 3 message is called a 'packet'</p>
+            <p><b>layer 2 (data link):</b> adds a header <i>and</i> a footer (a crc-32 checksum at the end, ensuring data was correctly transferred). layer 2 only operates for a device-to-device connection. meaning this layer is relevant for a direct message between physically connected devices. a layer-2 session ends when the message is delivered to the other device. and when creating a new session, the header/footer changes. a layer 2 message is called a 'frame'</p>
+
+            <div class="diagram-encap" aria-label="encapsulation diagram">
+                <div class="encap-box l2">
+                    <span class="encap-tag">L2 header<br><small>Frame</small></span>
+                    <div class="encap-box l3">
+                        <span class="encap-tag">L3 header<br><small>Packet</small></span>
+                        <div class="encap-box l4">
+                            <span class="encap-tag">L4 header<br><small>Segment</small></span>
+                            <div class="encap-box l7">
+                                <span class="encap-tag">L7 data<br><small>Data</small></span>
+                            </div>
+                        </div>
+                    </div>
+                    <span class="encap-tag l2-foot">L2 footer<br><small>Frame</small></span>
+                </div>
+            </div>
+
+            <p>finally, <b>layer 1 (physical)</b> hands those bits to your network adapter, which turns them into electrical or radio signals and sends them out.</p>
+            <p>on the receiving side, each layer simply strips off its own envelope and hands whatever's inside upward, until the dns server gets just the clean question.</p>
+
+            <h3>one last thing: mac vs ip</h3>
+            <p>you might wonder why layer 2 and layer 3 both have addresses.</p>
+            <p>every device has a unique <b>mac address</b>, which tells you <i>who</i> a device is. great for asking "is this device right here next to me?", useless for routing across the world.</p>
+            <p>an <b>ip address</b> is like a street address on google maps. isps own specific ranges, so routers can actually figure out <i>where</i> to send the packet.</p>
+
+            <div class="diagram-macip">
+                <div class="mi-card">
+                    <b>MAC address (L2)</b>
+                    <span>changes on every device-to-device "hop"</span>
+                    <small>which device is currently sending to which</small>
+                </div>
+                <div class="mi-arrow">&rarr;</div>
+                <div class="mi-card">
+                    <b>IP address (L3)</b>
+                    <span>stays the same end-to-end</span>
+                    <small>where the message is really going</small>
+                </div>
+            </div>
+
+            <h3>try it yourself</h3>
+            <p>below is a visualization of the entire process. it displays the message being sent in binary/hex (all data is binary). i tried making sure it is as accurate as it can get, given a real world scenario. if you do find any mistakes, <a href="mailto:projects@alimad.co">mail me</a></p>
+            <p>try this out:</p>
+            <p>change <b>target host</b> to any real domain (like <code>google.com</code>).</p>
+            <p>tweak <b>your mac</b> or <b>router mac</b> and watch the red bytes at the start change.</p>
+            <p>the last 4 green bytes are the answer: <code data-var="webIp">104.21.55.112</code>.</p>
+            <p>now we have an address.</p>
+            <div data-step="dns"></div>
+        </section>
+
+        <!-- 3: TCP -->
+        <section id="s3">
+            <h1 class="default">3. tcp: say hi first</h1>
+            <p>web pages must arrive complete and in order, so udp's "fire and forget" won't do. we need tcp (layer 4).</p>
+            <p>before any real data, the two sides do a three-step handshake. syn, syn-ack, ack.</p>
+            <p>each one is a full packet, even with an empty payload. notice the <b>flags</b> field flipping and the <b>port</b> numbers: yours is random (<code data-var="clientPort">54321</code>), theirs is <code data-var="serverPort">443</code>.</p>
+            <p>quick gut check: if one packet of this web page gets lost on the way, what should happen?</p>
+            <span id="q1"><input type="text" placeholder="drop it or resend it?"><button class="submit"><b>submit</b></button></span>
+            <p id="a1.0">exactly, resend it! tcp numbers every chunk and asks for a redo, so your html isn't half-eaten.</p>
+            <p id="a1.1">fair for a live call (that's udp!), but for a web page you want it resent. tcp numbers every chunk so nothing arrives broken or out of order.</p>
+            <p class="default">also: each router on the way strips the old frame, reads the ip, and wraps it in a fresh frame for the next hop. (your router also swaps your private <code>192.168.x.x</code> for the public ip. that's nat.)</p>
+            <div data-step="tcp" data-next="lock it down"></div>
+        </section>
+
+        <!-- 4: TLS -->
+        <section id="s4">
+            <h1 class="default">4. tls: make it private</h1>
+            <p>the connection works, but anyone on the wifi could read it.</p>
+            <p>so we do a tls handshake (layers 5 and 6, session and presentation, in the osi story).</p>
+            <p>your browser sends a <b>clienthello</b>: the tls version it speaks, the ciphers it likes, and the site name (sni).</p>
+            <p>check the bytes, you can literally read <code data-var="host">osi.alimad.co</code> in there. the name is still visible, it's the content that gets hidden.</p>
+            <p>the server picks a cipher, both sides agree on secret keys, and from here on everything is encrypted.</p>
+            <p>(real hellos carry more, like key shares, and the certificate is also encrypted. i trimmed them for readability.)</p>
+            <div data-step="tls" data-next="ask for the page"></div>
+        </section>
+
+        <!-- 5: HTTP -->
+        <section id="s5">
+            <h1 class="default">5. http: finally, the page</h1>
+            <p>now the part you actually care about, layer 7.</p>
+            <p>your browser sends one plain text request: <code>GET / HTTP/1.1</code> plus <code>Host: <span data-var="host">osi.alimad.co</span></code>.</p>
+            <p>but on the wire it's wrapped in a tls record, so a snooper sees only scrambled bytes.</p>
+            <p>flip between <b>on the wire</b> and <b>decrypted</b> below to see both sides of that wrapping.</p>
+            <p>(i used a toy scramble here. real tls uses aes-gcm.)</p>
+            <div data-step="http" data-next="render it"></div>
+        </section>
+
+        <!-- 6: OUTRO -->
+        <section id="s6">
+            <h1 class="default">6. and then, pixels</h1>
+            <p>your browser got <code>200 OK</code> and some html. it parses it, notices it needs <code>style.css</code> and <code>script.js</code>, and fetches those over the same tls connection.</p>
+            <p>then it paints. all in maybe 100 milliseconds.</p>
+            <p>here's the whole trip, and which layer did what:</p>
+            <p><b>7</b> dns question, http request</p>
+            <p><b>6</b> tls encryption</p>
+            <p><b>5</b> the tls session keeping the conversation going</p>
+            <p><b>4</b> udp for dns, tcp for the page (ports and the handshake)</p>
+            <p><b>3</b> ip addresses carrying it across the internet, hop by hop</p>
+            <p><b>2</b> ethernet frames and mac addresses, rewritten at every hop</p>
+            <p><b>1</b> the bits themselves</p>
+            <p>going out, each layer wraps the one above in its own envelope (encapsulation). coming in, each layer unwraps its own (de-encapsulation).</p>
+            <p>and that's how <code data-var="url">https://osi.alimad.co</code> reaches your eyeballs.</p>
+            <p>thanks for reading :)</p>
+            <button class="submit" id="restart"><b>replay from 0</b></button>
+        </section>
     </main>
 </body>
 

@@ -6,6 +6,7 @@ html {
 body {
   margin: 0;
   padding: 2rem 2rem;
+  overflow-x: hidden;
 }
 
 * {
@@ -118,7 +119,8 @@ span {
   margin-bottom: 16px;
 }
 
-.bit, .byte {
+.bit,
+.byte {
   width: 14px;
   height: 18px;
   display: flex;
@@ -150,11 +152,16 @@ span {
 }
 
 @keyframes flash {
-  0% { opacity: 0.25; }
-  100% { opacity: 1; }
+  0% {
+    opacity: 0.25;
+  }
+  100% {
+    opacity: 1;
+  }
 }
 
-.bit.flash, .byte.flash {
+.bit.flash,
+.byte.flash {
   animation: flash 0.35s ease-out;
 }
 
@@ -182,7 +189,8 @@ span {
 }
 
 section > * {
-  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1), filter 0.45s ease;
+  transition: opacity 0.5s ease, transform 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.45s ease;
 }
 
 section > *.vanish {
@@ -213,16 +221,253 @@ code {
   margin-top: 12px;
 }
 
-.widget { margin: 14px 5px 18px; max-width: 760px; }
-.topo svg { width: 100%; height: auto; display: block; border: #0002 2px solid; }
-.topo line { stroke: #0003; stroke-width: 2; transition: stroke 0.3s ease; }
-.topo line.on { stroke: black; stroke-width: 3; }
-.topo rect { fill: white; stroke: black; stroke-width: 1.5; }
-.topo text { text-anchor: middle; }
-.topo .t1 { font-size: 11px; font-weight: 600; }
-.topo .t2 { font-size: 9.5px; font-family: monospace; fill: #000a; }
-.topo .pk { fill: #e63946; stroke: black; stroke-width: 1.5; }
-.cap { min-height: 1.3em; font-weight: 600; margin: 8px 5px 4px; }
-.chips { display: flex; flex-wrap: wrap; margin-bottom: 14px; }
-.chip { margin: 3px 5px 3px 0; padding: 2px 8px; border: #0005 2px solid; background: transparent; color: black; font-size: 12px; cursor: pointer; transition: border 0.3s ease, background 0.3s ease, color 0.3s ease; }
-.chip:hover, .chip.on { border-color: black; background: black; color: white; }
+.widget {
+  margin: 14px 5px 18px;
+}
+.cap {
+  min-height: 1.3em;
+  font-weight: 600;
+  margin: 8px 5px 4px;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+.chip {
+  margin: 3px 5px 3px 0;
+  padding: 2px 8px;
+  border: #0005 2px solid;
+  background: transparent;
+  color: black;
+  font-size: 12px;
+  cursor: pointer;
+  transition: border 0.3s ease, background 0.3s ease, color 0.3s ease;
+}
+.chip:hover,
+.chip.on {
+  border-color: black;
+  background: black;
+  color: white;
+}
+.topo {
+  width: 100vw;
+  margin: 20px 0 20px calc(50% - 50vw);
+  padding: 12px 0;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+.topo-svg {
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 55vh;
+  display: block;
+  font-family: 'JetBrains Mono', 'Ubuntu Mono', monospace;
+}
+.topo-svg line[data-e] {
+  stroke: #262626;
+  stroke-width: 1.5;
+  transition: stroke 0.25s;
+}
+.topo-svg line[data-e].on {
+  stroke: #444;
+}
+.topo-svg .flow-line {
+  stroke: #06d6a0;
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+  opacity: 0;
+  animation: dashFlow 0.7s linear infinite;
+  transition: opacity 0.2s;
+}
+.topo-svg .flow-line.show {
+  opacity: 1;
+}
+@keyframes dashFlow {
+  to {
+    stroke-dashoffset: -10;
+  }
+}
+.topo-svg g[data-n] rect {
+  stroke: #2e2e2e;
+  stroke-width: 1.25;
+  transition: stroke 0.25s, fill 0.25s;
+}
+.topo-svg g[data-n].active rect {
+  fill: #0a1f1a;
+  stroke: #06d6a0;
+}
+.topo-svg .t1 {
+  fill: #e8e8e8;
+  font-size: 10.5px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.topo-svg .t2 {
+  fill: #777;
+  font-size: 9px;
+  text-anchor: middle;
+}
+.topo-svg .pk {
+  fill: #06d6a0;
+  stroke: #000;
+  stroke-width: 1.5;
+}
+.widget .cap {
+  font-size: 12.5px;
+  min-height: 1.4em;
+  margin: 6px 0 10px;
+}
+.net-edit {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20px 0 0;
+  margin: 12px 0 20px;
+  border: none;
+  background: transparent;
+  box-sizing: border-box;
+  transition: opacity 0.25s ease;
+}
+
+.net-edit.locked {
+  opacity: 0.55;
+}
+
+.net-row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.net-row.hidden {
+  display: none;
+}
+
+.net-row .row-label {
+  flex: 0 0 96px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #000c;
+  text-align: left;
+  text-transform: lowercase;
+}
+
+.net-row input {
+  flex: 0 0 210px;
+  margin: 0;
+  padding: 4px 8px;
+  font: inherit;
+  font-size: 13px;
+  background: transparent;
+  color: black;
+  border: #0005 2px solid;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.net-row input:hover,
+.net-row input:focus {
+  border-color: black;
+}
+
+.net-row input.bad {
+  border-color: #d62828;
+}
+
+.net-row .row-info {
+  flex: 1 1 200px;
+  margin: 0;
+  text-align: left;
+  font-size: 12px;
+  color: #0008;
+  line-height: 1.3;
+}
+
+.widget.paused .flow-line {
+  animation-play-state: paused;
+}
+
+.tldr-bar {
+  border-left: 3px solid black;
+  padding: 6px 12px;
+  margin: 12px 0 18px;
+  background: #00000008;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.tldr-bar p {
+  margin: 0;
+  font-size: 13px;
+  flex: 1 1 260px;
+}
+
+section h3 {
+  margin: 22px 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+  text-transform: lowercase;
+}
+
+.diagram-encap {
+  margin: 16px 5px;
+  overflow-x: auto;
+}
+
+.encap-box {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 6px;
+  border: 2px solid #0005;
+  font-family: monospace;
+  font-size: 11px;
+}
+
+.encap-box.l2 { border-color: #e63946; background: #e6394612; }
+.encap-box.l3 { border-color: #0077b6; background: #0077b612; }
+.encap-box.l4 { border-color: #4361ee; background: #4361ee12; }
+.encap-box.l7 { border-color: #06d6a0; background: #06d6a022; align-items: center; padding: 6px 10px; }
+
+.encap-tag {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  font-weight: 700;
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+.encap-tag small {
+  font-weight: 400;
+  color: #0009;
+}
+
+.diagram-macip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 14px 5px;
+}
+
+.mi-card {
+  border: 2px solid #0005;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 190px;
+}
+
+.mi-card span { font-size: 12px; }
+.mi-card small { font-size: 11px; color: #0008; }
+.mi-arrow { font-weight: 700; font-size: 18px; }
