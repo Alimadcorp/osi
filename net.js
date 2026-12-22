@@ -306,7 +306,7 @@ const encApp = (txt) => {
         hex: "17" + "0303" + intToHex(enc.length / 2, 2) + enc,
         parts: [
             P("tls record hdr", 5, LAYER_COLOR.l7, "0x17 = encrypted application data"),
-            P("encrypted http", enc.length / 2, LAYER_COLOR.l7, "scrambled so nobody on the wire can read it (simple xor demo here, real tls uses aes-gcm)")
+            P("encrypted http", enc.length / 2, LAYER_COLOR.l7, "scrambled so nobody on the wire can read it")
         ]
     };
 };
@@ -319,7 +319,7 @@ const plainApp = (txt, c1, c2) => {
         hex: toHexBytes(txt),
         parts: [
             P("http headers", i, c1, txt.slice(0, i - 4).replace(/\r\n/g, " | ")),
-            ...(i < txt.length ? [P("html body", txt.length - i, c2, "the actual webpage content")] : [])
+            ...(i < txt.length ? [P("html body", txt.length - i, c2, "body (anything! usually a HTML, CSS, JS, TXT or JSON file)")] : [])
         ]
     };
 };
@@ -362,9 +362,9 @@ const getSteps = id => ({
         }
     ],
     tcp: [
-        { label: "syn", from: "laptop", to: "web", title: "tcp syn", cap: () => "SYN: “hi, can we talk?”", build: hop => tcp("laptop", "web", A0, 0, "02", "SYN flag: asking to open a connection", null, hop) },
-        { label: "syn-ack", from: "web", to: "laptop", title: "tcp syn-ack", cap: () => "SYN-ACK: “sure, got your hello”", build: hop => tcp("web", "laptop", B0, A0 + 1, "12", "SYN + ACK flags: confirming your hello and replying", null, hop) },
-        { label: "ack", from: "laptop", to: "web", title: "tcp ack", cap: () => "ACK: “great, connected”", build: hop => tcp("laptop", "web", A0 + 1, B0 + 1, "10", "ACK flag: connection is now open", null, hop) }
+        { label: "syn", from: "laptop", to: "web", title: "tcp syn", cap: () => "“hi, can we talk?”", build: hop => tcp("laptop", "web", A0, 0, "02", "SYN flag: asking to open a connection", null, hop) },
+        { label: "syn-ack", from: "web", to: "laptop", title: "tcp syn-ack", cap: () => "“sure, got your hello”", build: hop => tcp("web", "laptop", B0, A0 + 1, "12", "SYN + ACK flags: confirming your hello and replying", null, hop) },
+        { label: "ack", from: "laptop", to: "web", title: "tcp ack", cap: () => "“yayy we be connected”", build: hop => tcp("laptop", "web", A0 + 1, B0 + 1, "10", "ACK flag: connection is now open", null, hop) }
     ],
     tls: [
         { label: "clienthello", from: "laptop", to: "web", title: `tls clienthello | tcp ${STATE.serverPort}`, cap: () => `your browser says hello and names ${STATE.host} (sni)`, build: hop => tcp("laptop", "web", A0 + 1, B0 + 1, "18", "PSH + ACK flags: sending handshake data now", clientHello(), hop) },

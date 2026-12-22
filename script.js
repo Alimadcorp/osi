@@ -78,7 +78,7 @@ async function main() {
     $("loading").style.display = "none";
 
     // run each section in order
-    for (let s = 2; s < sections.length; s++) {
+    for (let s = 0; s < sections.length; s++) {
         await runSection(sections[s]);
         if (s < sections.length - 1) {
             await vanish(sections[s]);

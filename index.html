@@ -141,56 +141,72 @@
         <section id="s3">
             <h1 class="default">3. tcp</h1>
             <p>web pages must arrive complete and in order, so udp's "fire and forget" won't do. we need some sort of tracking protocol that makes sure the message reaches its destination. it's called <a href="https://en.wikipedia.org/wiki/Transmission_Control_Protocol" target="_blank">Transmission Control Protocol</a> (layer 4).</p>
-            <p>before any real data, the two sides do a <a href="https://en.wikipedia.org/wiki/Transmission_Control_Protocol#Connection_establishment" target="_blank">three-step handshake</a>. syn, syn-ack, ack.</p>
-            <p>each one is a full packet, even with an empty payload. notice the <b>flags</b> field flipping and the <b>port</b> numbers: yours is random (<code data-var="clientPort">54321</code>), theirs is <code data-var="serverPort">443</code>.</p>
-            <p>quick gut check: if one packet of this web page gets lost on the way, what should happen?</p>
-            <span id="q1"><input type="text" placeholder="drop it or resend it?"><button class="submit"><b>submit</b></button></span>
-            <p id="a1.0">exactly, resend it! tcp numbers every chunk and asks for a redo, so your html isn't half-eaten.</p>
-            <p id="a1.1">fair for a live call (that's udp!), but for a web page you want it resent. tcp numbers every chunk so nothing arrives broken or out of order.</p>
+            <p>before any real data, the two sides do a <a href="https://en.wikipedia.org/wiki/Transmission_Control_Protocol#Connection_establishment" target="_blank">three-step handshake</a>.</p>
             <p class="default">also: each router on the way strips the old frame, reads the ip, and wraps it in a fresh frame for the next hop. (your router also swaps your private <code>192.168.x.x</code> for the public ip. that's <a href="https://en.wikipedia.org/wiki/Network_address_translation" target="_blank">nat</a>.)</p>
             <div data-step="tcp" data-next="lock it down"></div>
         </section>
 
-        <!-- 4: TLS -->
         <section id="s4">
             <h1 class="default">4. tls: make it private</h1>
             <p>the connection works, but anyone on the wifi could read it.</p>
-            <p>so we do a tls handshake (layers 5 and 6, session and presentation, in the osi story).</p>
-            <p>your browser sends a <b>clienthello</b>: the tls version it speaks, the ciphers it likes, and the site name (sni).</p>
-            <p>check the bytes, you can literally read <code data-var="host">osi.alimad.co</code> in there. the name is still visible, it's the content that gets hidden.</p>
+            <p>so we do a tls handshake (layers 5 and 6, session and presentation).</p>
+            <p>the browser sends a <b>clienthello</b>: the tls version it speaks, the ciphers it likes, and the site name (sni).</p>
             <p>the server picks a cipher, both sides agree on secret keys, and from here on everything is encrypted.</p>
-            <p>(real hellos carry more, like key shares, and the certificate is also encrypted. i trimmed them for readability.)</p>
+            <p>(real hellos carry more, like key shares, and the certificate is also encrypted. they are trimmed here for ease of understanding.)</p>
             <div data-step="tls" data-next="ask for the page"></div>
         </section>
 
-        <!-- 5: HTTP -->
         <section id="s5">
-            <h1 class="default">5. http: finally, the page</h1>
-            <p>now the part you actually care about, layer 7.</p>
-            <p>your browser sends one plain text request: <code>GET / HTTP/1.1</code> plus <code>Host: <span data-var="host">osi.alimad.co</span></code>.</p>
-            <p>but on the wire it's wrapped in a tls record, so a snooper sees only scrambled bytes.</p>
-            <p>flip between <b>on the wire</b> and <b>decrypted</b> below to see both sides of that wrapping.</p>
-            <p>(i used a toy scramble here. real tls uses aes-gcm.)</p>
+            <h1 class="default">5. http</h1>
+            <p>finally, after all that preparation, we can send an HTTP request.</p>
+            <p>an HTTP request contains the HTTP version to use, the request type (often GET or POST) and the page rotue (for example /, /home, /app/account or /index.php</p>
+            <p>when the server receives an HTTP request, it responds with a response containing a response code</p>
+            <p>a response code is used to identify whether the request was fulfilled or not</p>
+            <p>if the response code is between 100 to 199, it is asking for a second request, or a change of protocol</p>
+            <p>if it is between 200 to 299, it indicates success</p>
+            <p>if it is between 300 to 399, it indicates redirects</p>
+            <p>if it is between 400 to 499, it indicates a problem with the user's query</p>
+            <p>if it is between 500 to 599, it indicates a problem with the server</p>
+            <p>read more about response codes <a href="https://en.wikipedia.org/wiki/List_of_HTTP_status_codes" target="_blank">here</a> or <a href="https://http.cat/" target="_blank">here</a></p>
+            <p>and, both the request and response have headers, which are key-value pairs</p>
+            <p>and after the headers, they can have a body, which contains actual content</p>
+            <p>so, in our case, the browser sends the following request:</p>
+            <p>
+                <code style="display: block; white-space: pre-wrap; overflow-wrap: break-word;">
+    GET / HTTP/1.1
+    Host: osi.alimad.co
+                </code>
+            </p>
+            <p>on the wire it is sent encrypted, thanks to HTTPS and TLS,</p>
+            <p>as soon as the server recieves the request, it writes back a response, and we have finally successfully communicated with our target</p>
+            <p>here's a visual:</p>
             <div data-step="http" data-next="render it"></div>
         </section>
 
-        <!-- 6: OUTRO -->
         <section id="s6">
-            <h1 class="default">6. and then, pixels</h1>
+            <h1 class="default">6. the end</h1>
             <p>your browser got <code>200 OK</code> and some html. it parses it, notices it needs <code>style.css</code> and <code>script.js</code>, and fetches those over the same tls connection.</p>
-            <p>then it paints. all in maybe 100 milliseconds.</p>
-            <p>here's the whole trip, and which layer did what:</p>
-            <p><b>7</b> dns question, http request</p>
+            <p>then it paints it.</p>
+            <p>you can finally see the page.</p>
+            <p>you read through it.</p>
+            <p>you experience it.</p>
+            <p>and it all happened in maybe 100-300 milliseconds.</p>
+            <p>so insignificant yet so intricate, which is why OSI is so awesome :)</p>
+            <p>summarizing, here's all the layers again:</p>
+            <p><b>7</b> dns question & http request</p>
             <p><b>6</b> tls encryption</p>
             <p><b>5</b> the tls session keeping the conversation going</p>
-            <p><b>4</b> udp for dns, tcp for the page (ports and the handshake)</p>
-            <p><b>3</b> ip addresses carrying it across the internet, hop by hop</p>
-            <p><b>2</b> ethernet frames and mac addresses, rewritten at every hop</p>
+            <p><b>4</b> udp/tcp for the dns/http</p>
+            <p><b>3</b> ip addresses carry it across the internet</p>
+            <p><b>2</b> ethernet frames and mac addresses</p>
             <p><b>1</b> the bits themselves</p>
             <p>going out, each layer wraps the one above in its own envelope (encapsulation). coming in, each layer unwraps its own (de-encapsulation).</p>
-            <p>and that's how <code data-var="url">https://osi.alimad.co</code> reaches your eyeballs.</p>
-            <p>thanks for reading :)</p>
-            <button class="submit" id="restart"><b>replay from 0</b></button>
+            <p>and that's how any webpage reaches you.</p>
+            <p>and as always,</p>
+            <p>thanks for reading.</p>
+            <p>written by <a href="https://alimad.co" target="_blank">muhammad ali</a></p>
+            <p><a href="https://github.com/Alimadcorp/osi">open source</a></p>
+            <button class="submit" id="restart"><b>replay</b></button>
         </section>
     </main>
 </body>
